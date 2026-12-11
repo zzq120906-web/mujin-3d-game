@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import './style.css';
 
 const app=document.querySelector('#app'),loading=document.querySelector('#loading'),hud=document.querySelector('#hud');
@@ -32,15 +34,25 @@ for(const side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*.31,
 const leg=new THREE.Group();leg.position.set(side*.14,.92,0);fallback.add(leg);limb(leg,0,-.38,0,.19,.72,.2);limb(leg,0,-.76,-.07,.2,.16,.34,jointMat);legs.push(leg)}
 player.position.set(0,0,10);
 
-// 外部 CC0 人物模型：骨骼与基础动画由 GLB 提供；白模作为加载失败时的备用显示。
-const characterLoader=new GLTFLoader();
+// CC0 人物模型：使用 tevy 的 pinned LOD1（约 656 KB、约 9k 三角面）。
+// 该 GLB 使用 Meshopt 几何压缩与 KTX2 纹理，必须同时配置两个解码器。
+const characterKtx2=new KTX2Loader()
+  .setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/libs/basis/')
+  .detectSupport(renderer);
+const characterLoader=new GLTFLoader()
+  .setKTX2Loader(characterKtx2)
+  .setMeshoptDecoder(MeshoptDecoder);
+let characterRoot=null;
+let idleLookTimer=0;
 characterLoader.load(
-  'https://tevy.dev/models/casual-walker/v1/lod0.glb',
+  'https://tevy.dev/models/casual-walker/v1/lod1.glb',
   gltf=>{
     const model=gltf.scene;
+    // 资源朝向 +Z，游戏前进方向为本地 -Z。
     model.rotation.y=Math.PI;
     model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
     player.add(model);
+    characterRoot=model;
     fallback.visible=false;
     characterModelLoaded=true;
     characterMixer=new THREE.AnimationMixer(model);
@@ -49,11 +61,14 @@ characterLoader.load(
       characterActions[key]=characterMixer.clipAction(clip);
     }
     const idle=characterActions.idle||gltf.animations[0]&&characterMixer.clipAction(gltf.animations[0]);
-    if(idle){activeCharacterAction=idle;idle.reset().fadeIn(.2).play()}
-    toast('人物模型加载完成');
+    if(idle){activeCharacterAction=idle;idle.reset().fadeIn(.25).play()}
+    toast('人物已加载：待机、走路、环顾、挥手');
   },
   undefined,
-  ()=>toast('人物模型暂时无法加载，继续使用白模')
+  error=>{
+    console.warn('CC0 character load failed; keeping the white mannequin.',error);
+    toast('人物模型未加载，暂用白模');
+  }
 );
 function playCharacter(name,speed=1){
   if(!characterMixer)return;
@@ -100,7 +115,7 @@ function applyPrefs(){const o=Number($('opacity').value)/100,s=Number($('buttonS
 $('opacity').addEventListener('input',()=>{localStorage.setItem('mujin-opacity',$('opacity').value);applyPrefs()});$('buttonSize').addEventListener('input',()=>{localStorage.setItem('mujin-size',$('buttonSize').value);applyPrefs()});$('sensitivity').addEventListener('input',()=>localStorage.setItem('mujin-sens',$('sensitivity').value));
 $('settingsButton').addEventListener('click',()=>$('settings').classList.remove('hidden'));$('closeSettings').addEventListener('click',()=>$('settings').classList.add('hidden'));$('resetLayout').addEventListener('click',()=>{localStorage.removeItem('mujin-layout');document.querySelectorAll('#actions button').forEach(b=>{b.removeAttribute('style')});applyPrefs();toast('按钮布局已恢复')});
 $('viewButton').addEventListener('click',()=>{thirdPerson=!thirdPerson;$('viewButton').textContent=thirdPerson?'第一人称视角':'第三人称预览';toast(thirdPerson?'白模第三人称预览':'已切回第一人称')});
-function update(dt){if(!started)return;const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+touch.y,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+touch.x;const crouch=!!(keys.KeyC||touch.crouch),moving=Math.hypot(f,s)>.08;const sprintRequested=!!(keys.ShiftLeft||keys.ShiftRight||touch.sprint)||(touch.y>=.82&&f>0);if(!sprintRequested||crouch||!moving||f<=0)sprintActive=false;else if(!sprintActive&&stamina>20)sprintActive=true;if(stamina<=0)sprintActive=false;const canSprint=sprintActive&&f>0&&!crouch;const speed=crouch?.9:canSprint?5.5:2.2;if(canSprint)stamina=Math.max(0,stamina-4*dt);else if(!moving)stamina=Math.min(100,stamina+5*dt);if(stamina<=0)sprintActive=false;updateStamina();const dir=new THREE.Vector3(s,0,-f).normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,speed*dt);player.position.x=THREE.MathUtils.clamp(player.position.x,-380,380);player.position.z=THREE.MathUtils.clamp(player.position.z,-280,280);if(touch.jump||keys.Space){if(jumpY===0)jumpV=5.2;touch.jump=false}jumpV-=14*dt;jumpY=Math.max(0,jumpY+jumpV*dt);if(jumpY===0)jumpV=0;movePhase+=dt*(canSprint?12:moving?7:2);const swing=moving?Math.sin(movePhase)*.55:Math.sin(movePhase)*.025;if(!characterModelLoaded){legs[0].rotation.x=swing;legs[1].rotation.x=-swing;arms[0].rotation.x=-swing*.75;arms[1].rotation.x=swing*.75;torso.rotation.x=crouch?.3:0}else{playCharacter(moving?'walk':'idle',canSprint?1.55:crouch?.7:1);if(characterMixer)characterMixer.update(dt)}player.position.y=0;player.visible=thirdPerson;updateCamera();elapsed+=dt;const left=Math.max(0,900-elapsed);$('clock').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(Math.floor(left%60)).padStart(2,'0')}
+function update(dt){if(!started)return;const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+touch.y,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+touch.x;const crouch=!!(keys.KeyC||touch.crouch),moving=Math.hypot(f,s)>.08;const sprintRequested=!!(keys.ShiftLeft||keys.ShiftRight||touch.sprint)||(touch.y>=.82&&f>0);if(!sprintRequested||crouch||!moving||f<=0)sprintActive=false;else if(!sprintActive&&stamina>20)sprintActive=true;if(stamina<=0)sprintActive=false;const canSprint=sprintActive&&f>0&&!crouch;const speed=crouch?.9:canSprint?5.5:2.2;if(canSprint)stamina=Math.max(0,stamina-4*dt);else if(!moving)stamina=Math.min(100,stamina+5*dt);if(stamina<=0)sprintActive=false;updateStamina();const dir=new THREE.Vector3(s,0,-f).normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,speed*dt);player.position.x=THREE.MathUtils.clamp(player.position.x,-380,380);player.position.z=THREE.MathUtils.clamp(player.position.z,-280,280);if(touch.jump||keys.Space){if(jumpY===0)jumpV=5.2;touch.jump=false}jumpV-=14*dt;jumpY=Math.max(0,jumpY+jumpV*dt);if(jumpY===0)jumpV=0;movePhase+=dt*(canSprint?12:moving?7:2);const swing=moving?Math.sin(movePhase)*.55:Math.sin(movePhase)*.025;if(!characterModelLoaded){legs[0].rotation.x=swing;legs[1].rotation.x=-swing;arms[0].rotation.x=-swing*.75;arms[1].rotation.x=swing*.75;torso.rotation.x=crouch?.3:0}else{if(moving){idleLookTimer=0;playCharacter('walk',canSprint?2.45:crouch?.7:1.55)}else{idleLookTimer+=dt;playCharacter(idleLookTimer>7?'lookaround':'idle',1);if(idleLookTimer>12)idleLookTimer=0}}if(characterMixer)characterMixer.update(dt);player.position.y=0;player.rotation.y=yaw;player.visible=thirdPerson;updateCamera();elapsed+=dt;const left=Math.max(0,900-elapsed);$('clock').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(Math.floor(left%60)).padStart(2,'0')}
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);update(dt);renderer.render(scene,camera)}animate();
 loadPrefs();setTimeout(()=>{loading.classList.add('hidden');hud.classList.remove('hidden');if(matchMedia('(pointer:coarse)').matches){started=true;toast('左侧摇杆移动，右侧滑动观察')}else toast('点击画面开始训练')},500);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
