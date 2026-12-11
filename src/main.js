@@ -34,7 +34,8 @@ const clock=new THREE.Clock();const $=id=>document.getElementById(id);
 function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,1500)}
 function updateStamina(){ $('staminaText').textContent=Math.round(stamina);$('staminaFill').style.width=stamina+'%'}
 function updateCamera(){camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;if(thirdPerson){const back=new THREE.Vector3(0,2.2,5.2).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.copy(player.position).add(back);camera.lookAt(player.position.x,1.25+jumpY,player.position.z)}else{camera.position.set(player.position.x,1.62+jumpY,player.position.z);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch}}
-function start(){started=true;$('center-message')?.remove();$('start-button')?.remove();if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();toast('白模训练场已开始')}
+function start(){started=true;$('start-screen').classList.add('hidden');if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();toast('白模训练场已开始')}
+$('startButton').addEventListener('click',start);
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.002;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.002,-1.2,1.2)});
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='Escape')locked=false});
