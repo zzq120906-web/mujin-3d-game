@@ -99,7 +99,11 @@ const actionButtons=[...document.querySelectorAll('#actions button')];
 function readLayout(){try{return JSON.parse(localStorage.getItem('mujin-layout')||'{}')}catch{return {}}}
 function applySavedLayout(){
  const layout=readLayout();
- for(const b of actionButtons){const p=layout[b.dataset.action];if(p){b.style.left=p.left;b.style.top=p.top;b.style.right='auto';b.style.bottom='auto';b.style.position='fixed'}}
+ for(const b of actionButtons){
+  b.style.position='';b.style.left='';b.style.top='';b.style.right='';b.style.bottom='';
+  const p=layout[b.dataset.action];
+  if(p){b.style.left=p.left;b.style.top=p.top;b.style.right='auto';b.style.bottom='auto';b.style.position='fixed'}
+ }
  const size=Number(localStorage.getItem('mujin-size')||64),opacity=Number(localStorage.getItem('mujin-opacity')||78);
  actionButtons.forEach(b=>{b.style.width=size+'px';b.style.height=size+'px';b.style.opacity=opacity/100});
 }
