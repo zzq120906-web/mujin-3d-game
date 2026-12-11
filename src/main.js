@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './style.css';
 
 const app=document.querySelector('#app'),loading=document.querySelector('#loading'),hud=document.querySelector('#hud');
@@ -20,14 +21,52 @@ const grid=new THREE.GridHelper(800,80,0x77836d,0x77836d);grid.position.y=.015;g
 
 // 可动画白模骨架：不依赖外部角色或动作文件，先验证比例、动作状态和移动衔接。
 const player=new THREE.Group();scene.add(player);
+const fallback=new THREE.Group();player.add(fallback);
+let characterMixer=null,characterActions={},activeCharacterAction=null,characterModelLoaded=false;
 const white=new THREE.MeshStandardMaterial({color:0xe8e8e2,roughness:.8}),jointMat=new THREE.MeshStandardMaterial({color:0xb8bcb5,roughness:.9});
 function limb(parent,x,y,z,sx,sy,sz,mat=white){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
-const torso=new THREE.Group();torso.position.y=1.25;player.add(torso);limb(torso,0,.25,0,.48,.7,.25);limb(torso,0,.72,0,.32,.22,.28,jointMat);
+const torso=new THREE.Group();torso.position.y=1.25;fallback.add(torso);limb(torso,0,.25,0,.48,.7,.25);limb(torso,0,.72,0,.32,.22,.28,jointMat);
 const head=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),white);head.position.set(0,.82,0);head.castShadow=true;torso.add(head);
 const arms=[],legs=[];
 for(const side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*.31,.53,0);torso.add(arm);limb(arm,0,-.27,0,.15,.55,.16);limb(arm,0,-.57,.015,.14,.12,.14,jointMat);arms.push(arm);
-const leg=new THREE.Group();leg.position.set(side*.14,.92,0);player.add(leg);limb(leg,0,-.38,0,.19,.72,.2);limb(leg,0,-.76,-.07,.2,.16,.34,jointMat);legs.push(leg)}
+const leg=new THREE.Group();leg.position.set(side*.14,.92,0);fallback.add(leg);limb(leg,0,-.38,0,.19,.72,.2);limb(leg,0,-.76,-.07,.2,.16,.34,jointMat);legs.push(leg)}
 player.position.set(0,0,10);
+
+// 外部 CC0 人物模型：骨骼与基础动画由 GLB 提供；白模作为加载失败时的备用显示。
+const characterLoader=new GLTFLoader();
+characterLoader.load(
+  'https://tevy.dev/models/casual-walker/v1/lod0.glb',
+  gltf=>{
+    const model=gltf.scene;
+    model.rotation.y=Math.PI;
+    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+    player.add(model);
+    fallback.visible=false;
+    characterModelLoaded=true;
+    characterMixer=new THREE.AnimationMixer(model);
+    for(const clip of gltf.animations){
+      const key=clip.name.toLowerCase().replace(/[\\s_-]/g,'');
+      characterActions[key]=characterMixer.clipAction(clip);
+    }
+    const idle=characterActions.idle||gltf.animations[0]&&characterMixer.clipAction(gltf.animations[0]);
+    if(idle){activeCharacterAction=idle;idle.reset().fadeIn(.2).play()}
+    toast('人物模型加载完成');
+  },
+  undefined,
+  ()=>toast('人物模型暂时无法加载，继续使用白模')
+);
+function playCharacter(name,speed=1){
+  if(!characterMixer)return;
+  const next=characterActions[name];
+  if(!next)return;
+  if(activeCharacterAction!==next){
+    next.reset().fadeIn(.18);
+    activeCharacterAction?.fadeOut(.18);
+    next.play();
+    activeCharacterAction=next;
+  }
+  next.timeScale=speed;
+}
 let yaw=0,pitch=0,thirdPerson=false,started=false,locked=false,stamina=100,elapsed=0,movePhase=0,toastTimer,sprintActive=false;
 const keys={},touch={x:0,y:0,sprint:false,crouch:false,jump:false};let jumpY=0,jumpV=0;
 const clock=new THREE.Clock();const $=id=>document.getElementById(id);
@@ -61,7 +100,7 @@ function applyPrefs(){const o=Number($('opacity').value)/100,s=Number($('buttonS
 $('opacity').addEventListener('input',()=>{localStorage.setItem('mujin-opacity',$('opacity').value);applyPrefs()});$('buttonSize').addEventListener('input',()=>{localStorage.setItem('mujin-size',$('buttonSize').value);applyPrefs()});$('sensitivity').addEventListener('input',()=>localStorage.setItem('mujin-sens',$('sensitivity').value));
 $('settingsButton').addEventListener('click',()=>$('settings').classList.remove('hidden'));$('closeSettings').addEventListener('click',()=>$('settings').classList.add('hidden'));$('resetLayout').addEventListener('click',()=>{localStorage.removeItem('mujin-layout');document.querySelectorAll('#actions button').forEach(b=>{b.removeAttribute('style')});applyPrefs();toast('按钮布局已恢复')});
 $('viewButton').addEventListener('click',()=>{thirdPerson=!thirdPerson;$('viewButton').textContent=thirdPerson?'第一人称视角':'第三人称预览';toast(thirdPerson?'白模第三人称预览':'已切回第一人称')});
-function update(dt){if(!started)return;const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+touch.y,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+touch.x;const crouch=!!(keys.KeyC||touch.crouch),moving=Math.hypot(f,s)>.08;const sprintRequested=!!(keys.ShiftLeft||keys.ShiftRight||touch.sprint)||(touch.y>=.82&&f>0);if(!sprintRequested||crouch||!moving||f<=0)sprintActive=false;else if(!sprintActive&&stamina>20)sprintActive=true;if(stamina<=0)sprintActive=false;const canSprint=sprintActive&&f>0&&!crouch;const speed=crouch?.9:canSprint?5.5:2.2;if(canSprint)stamina=Math.max(0,stamina-4*dt);else if(!moving)stamina=Math.min(100,stamina+5*dt);if(stamina<=0)sprintActive=false;updateStamina();const dir=new THREE.Vector3(s,0,-f).normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,speed*dt);player.position.x=THREE.MathUtils.clamp(player.position.x,-380,380);player.position.z=THREE.MathUtils.clamp(player.position.z,-280,280);if(touch.jump||keys.Space){if(jumpY===0)jumpV=5.2;touch.jump=false}jumpV-=14*dt;jumpY=Math.max(0,jumpY+jumpV*dt);if(jumpY===0)jumpV=0;movePhase+=dt*(canSprint?12:moving?7:2);const swing=moving?Math.sin(movePhase)*.55:Math.sin(movePhase)*.025;legs[0].rotation.x=swing;legs[1].rotation.x=-swing;arms[0].rotation.x=-swing*.75;arms[1].rotation.x=swing*.75;torso.rotation.x=crouch?.3:0;player.position.y=0;player.visible=thirdPerson;updateCamera();elapsed+=dt;const left=Math.max(0,900-elapsed);$('clock').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(Math.floor(left%60)).padStart(2,'0')}
+function update(dt){if(!started)return;const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+touch.y,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+touch.x;const crouch=!!(keys.KeyC||touch.crouch),moving=Math.hypot(f,s)>.08;const sprintRequested=!!(keys.ShiftLeft||keys.ShiftRight||touch.sprint)||(touch.y>=.82&&f>0);if(!sprintRequested||crouch||!moving||f<=0)sprintActive=false;else if(!sprintActive&&stamina>20)sprintActive=true;if(stamina<=0)sprintActive=false;const canSprint=sprintActive&&f>0&&!crouch;const speed=crouch?.9:canSprint?5.5:2.2;if(canSprint)stamina=Math.max(0,stamina-4*dt);else if(!moving)stamina=Math.min(100,stamina+5*dt);if(stamina<=0)sprintActive=false;updateStamina();const dir=new THREE.Vector3(s,0,-f).normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,speed*dt);player.position.x=THREE.MathUtils.clamp(player.position.x,-380,380);player.position.z=THREE.MathUtils.clamp(player.position.z,-280,280);if(touch.jump||keys.Space){if(jumpY===0)jumpV=5.2;touch.jump=false}jumpV-=14*dt;jumpY=Math.max(0,jumpY+jumpV*dt);if(jumpY===0)jumpV=0;movePhase+=dt*(canSprint?12:moving?7:2);const swing=moving?Math.sin(movePhase)*.55:Math.sin(movePhase)*.025;if(!characterModelLoaded){legs[0].rotation.x=swing;legs[1].rotation.x=-swing;arms[0].rotation.x=-swing*.75;arms[1].rotation.x=swing*.75;torso.rotation.x=crouch?.3:0}else{playCharacter(moving?'walk':'idle',canSprint?1.55:crouch?.7:1);if(characterMixer)characterMixer.update(dt)}player.position.y=0;player.visible=thirdPerson;updateCamera();elapsed+=dt;const left=Math.max(0,900-elapsed);$('clock').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(Math.floor(left%60)).padStart(2,'0')}
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);update(dt);renderer.render(scene,camera)}animate();
 loadPrefs();setTimeout(()=>{loading.classList.add('hidden');hud.classList.remove('hidden');if(matchMedia('(pointer:coarse)').matches){started=true;toast('左侧摇杆移动，右侧滑动观察')}else toast('点击画面开始训练')},500);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
