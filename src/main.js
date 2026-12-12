@@ -10,7 +10,7 @@ const camera=new THREE.PerspectiveCamera(73,innerWidth/innerHeight,.08,900);
 camera.position.set(0,1.68,18);
 
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -172,7 +172,7 @@ addFence(-285,-35,42);addFence(-285,15,34);addFence(275,35,48,Math.PI/2);addFenc
 function addConcreteBarrier(x,z,rotation=0){
  const b=new THREE.Mesh(new THREE.BoxGeometry(3.2,.82,.62),concreteMat);b.position.set(x,.41,z);b.rotation.y=rotation;b.castShadow=true;b.receiveShadow=true;scene.add(b);
  const stripe=new THREE.Mesh(new THREE.BoxGeometry(3.22,.13,.64),mat(0xb9b8ae));stripe.position.set(x,.56,z);stripe.rotation.y=rotation;scene.add(stripe);
- solid.push({x,z,w:rotation?.72:3.2,d:rotation?3.2:.72,h:.82,low:true});
+ solid.push({x,z,w:rotation ? 0.72 : 3.2,d:rotation ? 3.2 : 0.72,h:.82,low:true});
 }
 [[-26,-8,0],[-22,-8,0],[28,15,Math.PI/2],[32,15,Math.PI/2],[-115,42,0],[118,-42,Math.PI/2]].forEach(p=>addConcreteBarrier(...p));
 function addUtilityPole(x,z){
