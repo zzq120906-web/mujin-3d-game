@@ -52,7 +52,7 @@ export function createKnifeSystem(rightWrist, notify = () => {}) {
     bladeShape.lineTo(0.012, 0.238);
     bladeShape.lineTo(0.001, 0.292);
     bladeShape.lineTo(-0.019, 0.216);
-    bladeShape.close();
+    bladeShape.closePath();
 
     const blade = new THREE.Mesh(
       new THREE.ExtrudeGeometry(bladeShape, {
