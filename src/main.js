@@ -286,14 +286,21 @@ armRigs.forEach(arm=>{
  const handedness=arm.side<0?'left':'right';
  handLoader.load(handAssetUrls[handedness],gltf=>{
   const model=gltf.scene;
-  // The WebXR generic-hand source is Y-up with fingertips extending down from the wrist.
-  // Align its named wrist joint to our arm rig, then turn the fingers into camera-forward -Z.
-  model.rotation.x=Math.PI/2;
-  model.scale.setScalar(1.08);
+  // The GLB wrist is nested under the armature. Its local position is NOT
+  // the model-root offset: use the transformed world position so the wrist
+  // joint lands exactly on this rig's wrist anchor.
+  model.rotation.set(Math.PI/2,0,0);
+  model.scale.setScalar(1.0);
+  model.updateMatrixWorld(true);
   const wristBone=model.getObjectByName('wrist');
-  if(wristBone){
-   model.position.copy(wristBone.position).multiplyScalar(model.scale.x).applyQuaternion(model.quaternion).negate();
+  if(!wristBone){
+   console.warn('Hand asset has no wrist joint; keeping procedural hand visible.');
+   return;
   }
+  const wristWorld=new THREE.Vector3();
+  wristBone.getWorldPosition(wristWorld);
+  model.position.sub(wristWorld);
+  model.updateMatrixWorld(true);
   model.traverse(node=>{
    if(node.isSkinnedMesh){node.frustumCulled=false;node.castShadow=true;node.receiveShadow=true}
    if(node.isMesh){node.frustumCulled=false;node.castShadow=true;node.receiveShadow=true}
@@ -301,14 +308,16 @@ armRigs.forEach(arm=>{
   model.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(model);
   const span=bounds.getSize(new THREE.Vector3());
-  if(bounds.isEmpty()||span.length()<.06){
-   console.warn('Generic hand asset has invalid bounds; keeping visible procedural hand.');
+  if(bounds.isEmpty()||span.length()<.12||span.length()>.65){
+   console.warn('Generic hand asset has implausible bounds; keeping procedural hand visible.',span);
    return;
   }
   arm.handModelSlot.add(model);
   arm.handModel=model;
   arm.handFingerChains=handFingerNames.map(chain=>chain.map(name=>model.getObjectByName(name)).filter(Boolean));
   arm.handFingerChains.flat().forEach(bone=>arm.handRest.set(bone,bone.quaternion.clone()));
+  // Hide the crude block-hand only after the correctly wrist-aligned GLB
+  // has passed bounds validation and has been attached to the rig.
   arm.proceduralHand.visible=false;
  },undefined,error=>{
   console.warn('Generic hand asset failed to load; using visible procedural fallback.',error);
