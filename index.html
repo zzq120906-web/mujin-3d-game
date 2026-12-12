@@ -19,14 +19,19 @@
   <div id="touch-ui">
    <div id="stick-zone"><div id="stick-base"><div id="stick-knob"></div></div><span class="stick-label">移动</span></div>
    <div id="actions">
-    <button data-action="prone" class="action-small">趴</button>
-    <button data-action="crouch" class="action-small">蹲</button>
-    <button data-action="jump" class="action-main">跳</button>
-    <button data-action="vault" class="action-small">翻越</button>
+    <button data-action="prone" class="action-small" aria-label="趴下">趴</button>
+    <button data-action="crouch" class="action-small" aria-label="蹲下">蹲</button>
+    <button data-action="jump" class="action-main" aria-label="跳跃或攀爬">跳 / 攀</button>
+   </div>
+   <div id="utility-actions">
+    <button data-action="interact"><b>F</b><span>交互</span></button>
+    <button data-action="inventory"><b>Tab</b><span>背包</span></button>
+    <button data-action="map"><b>M</b><span>地图</span></button>
+    <button data-action="pause"><b>Ⅱ</b><span>暂停</span></button>
    </div>
    <div id="look-hint">右侧空白区域滑动观察</div>
   </div>
-  <div id="desktop-hint">WASD 移动 · Shift 冲刺 · C 蹲 · Z 趴 · Space 跳跃 · E 翻越</div>
+  <div id="desktop-hint">WASD 移动 · Shift 冲刺 · Space 跳跃/攀爬 · C 蹲 · Z 趴 · F 交互 · Tab 背包 · M 地图 · Esc 暂停</div>
   <button id="gear" aria-label="键位设置">⚙</button>
   <section id="settings" class="hidden">
    <div class="settings-card">
@@ -34,6 +39,7 @@
     <h2>操作键位设置</h2>
     <p id="editorHint">拖动按钮调整位置；调整完成后点击保存</p>
     <label>按键大小 <input id="buttonSize" type="range" min="44" max="96" value="64"></label>
+    <label>摇杆大小 <input id="stickSize" type="range" min="110" max="220" value="154"></label>
     <label>按键透明度 <input id="opacity" type="range" min="20" max="100" value="78"></label>
     <label>角色服装配色 <select id="characterSkin"><option value="field">野外灰</option><option value="olive">橄榄绿</option><option value="urban">城市浅灰</option></select></label>
     <label>视角灵敏度 <input id="sensitivity" type="range" min="30" max="180" value="100"></label>
@@ -42,6 +48,14 @@
   </section>
   <section id="confirmExit" class="hidden">
    <div class="confirm-card"><h3>键位尚未保存</h3><p>当前调整还没有保存，退出前要保存新键位吗？</p><div class="editor-actions"><button id="cancelExit">继续调整</button><button id="discardExit">不保存退出</button><button id="saveExit" class="primary">保存并退出</button></div></div>
+  </section>
+  <section id="gamePanel" class="hidden">
+   <div class="game-panel-card">
+    <button id="closeGamePanel" class="close" aria-label="关闭面板">×</button>
+    <h2 id="gamePanelTitle">背包</h2>
+    <p id="gamePanelBody"></p>
+    <button id="resumeGame">返回游戏</button>
+   </div>
   </section>
   <div id="toast"></div>
  </div>
