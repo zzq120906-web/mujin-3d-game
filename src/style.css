@@ -152,3 +152,7 @@ header{background:linear-gradient(#101512e8,transparent);text-shadow:0 2px 5px #
  #settings .settings-card{width:min(420px,70vw);max-height:72vh;padding:12px 15px}
  #settings .settings-card label{margin:6px 0}
 }
+
+@media(pointer:coarse),(max-width:900px){
+ #stamina{bottom:calc(5% + 168px)}
+}
