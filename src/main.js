@@ -270,11 +270,14 @@ for(const side of [-1,1]){
 let knifeSystem=null;
 const handLoader=new GLTFLoader();
 const handAssetUrls={
- left:new URL('../assets/hands/left.glb',import.meta.url).href,
- right:new URL('../assets/hands/right.glb',import.meta.url).href
+ // CC0 realistic static hand meshes: a natural relaxed left hand and a closed
+ // right fist intended to wrap a first-person weapon grip.
+ left:'https://cdn.mint.gg/owned-artifacts/e85a4d40e2d244d1f8915167eeb9f93569a5c91fbf9bd5c60131b89d312a9ea6',
+ right:'https://cdn.mint.gg/owned-artifacts/caf8d045b2f57855c3dd97fda07361c9f15d6a1ad08b71c006f13b3989ace750'
 };
-const rightKnifeArm=armRigs.find(arm=>arm.side>0);
-knifeSystem=createKnifeSystem(rightKnifeArm.wrist,toast);
+// Mount the knife in camera space, not under a fragile wrist-bone hierarchy.
+// This keeps it inside the first-person frustum on desktop and iPad.
+knifeSystem=createKnifeSystem(hands,toast);
 const handFingerNames=[
  ['thumb-phalanx-proximal','thumb-phalanx-distal'],
  ['index-finger-phalanx-proximal','index-finger-phalanx-intermediate','index-finger-phalanx-distal'],
@@ -286,41 +289,43 @@ armRigs.forEach(arm=>{
  const handedness=arm.side<0?'left':'right';
  handLoader.load(handAssetUrls[handedness],gltf=>{
   const model=gltf.scene;
-  // The GLB wrist is nested under the armature. Its local position is NOT
-  // the model-root offset: use the transformed world position so the wrist
-  // joint lands exactly on this rig's wrist anchor.
-  model.rotation.set(Math.PI/2,0,0);
-  model.scale.setScalar(1.0);
+  // These are actual sculpted human-hand meshes, not WebXR joint proxies.
+  // Align their wrist end to the existing forearm wrist anchor using bounds,
+  // rather than assuming a particular skeleton or bone naming convention.
+  model.rotation.set(-Math.PI/2,0,0);
   model.updateMatrixWorld(true);
-  const wristBone=model.getObjectByName('wrist');
-  if(!wristBone){
-   console.warn('Hand asset has no wrist joint; keeping procedural hand visible.');
+  let bounds=new THREE.Box3().setFromObject(model);
+  const size=bounds.getSize(new THREE.Vector3());
+  const longest=Math.max(size.x,size.y,size.z);
+  if(!Number.isFinite(longest)||longest<0.01){
+   console.warn('Human hand asset has invalid bounds; keeping fallback hand.');
    return;
   }
-  const wristWorld=new THREE.Vector3();
-  wristBone.getWorldPosition(wristWorld);
-  model.position.sub(wristWorld);
+  const scale=0.19/longest;
+  model.scale.setScalar(scale);
+  if(handedness==='left') model.scale.x=-scale;
   model.updateMatrixWorld(true);
+  bounds=new THREE.Box3().setFromObject(model);
+  const center=bounds.getCenter(new THREE.Vector3());
+  // The wrist is the end opposite the fingertips after the Y-up to -Z
+  // conversion. Place that end at the wrist anchor.
+  const wristPoint=new THREE.Vector3(center.x,center.y,bounds.max.z);
+  model.position.set(-wristPoint.x,-wristPoint.y,-wristPoint.z);
   model.traverse(node=>{
-   if(node.isSkinnedMesh){node.frustumCulled=false;node.castShadow=true;node.receiveShadow=true}
-   if(node.isMesh){node.frustumCulled=false;node.castShadow=true;node.receiveShadow=true}
+   if(node.isMesh){
+    node.frustumCulled=false;
+    node.castShadow=true;
+    node.receiveShadow=true;
+    if(node.material){node.material.side=THREE.DoubleSide}
+   }
   });
-  model.updateMatrixWorld(true);
-  const bounds=new THREE.Box3().setFromObject(model);
-  const span=bounds.getSize(new THREE.Vector3());
-  if(bounds.isEmpty()||span.length()<.12||span.length()>.65){
-   console.warn('Generic hand asset has implausible bounds; keeping procedural hand visible.',span);
-   return;
-  }
   arm.handModelSlot.add(model);
   arm.handModel=model;
-  arm.handFingerChains=handFingerNames.map(chain=>chain.map(name=>model.getObjectByName(name)).filter(Boolean));
-  arm.handFingerChains.flat().forEach(bone=>arm.handRest.set(bone,bone.quaternion.clone()));
-  // Hide the crude block-hand only after the correctly wrist-aligned GLB
-  // has passed bounds validation and has been attached to the rig.
+  // Static sculpted hand pose: do not run WebXR finger-bone animation on it.
+  arm.handFingerChains=[];
   arm.proceduralHand.visible=false;
  },undefined,error=>{
-  console.warn('Generic hand asset failed to load; using visible procedural fallback.',error);
+  console.warn('CC0 human hand asset failed to load; fallback hand remains visible.',error);
  });
 });
 applyOutfit(localStorage.getItem('mujin-outfit')||'field');
