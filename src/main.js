@@ -2,55 +2,198 @@ import * as THREE from 'three';
 import './style.css';
 
 const app=document.querySelector('#app'),loading=document.querySelector('#loading'),hud=document.querySelector('#hud');
+const $=id=>document.getElementById(id);
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0xd9d9d6);
-scene.fog=new THREE.Fog(0xd9d9d6,110,430);
-const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,700);
-camera.position.set(0,1.68,16);
+scene.background=new THREE.Color(0xbfc0bd);
+scene.fog=new THREE.Fog(0xbfc0bd,150,560);
+const camera=new THREE.PerspectiveCamera(73,innerWidth/innerHeight,.08,900);
+camera.position.set(0,1.68,18);
+
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 app.prepend(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xffffff,0x777777,2.1));
-const sun=new THREE.DirectionalLight(0xffffff,1.7);sun.position.set(-35,70,25);scene.add(sun);
 
-// 灰白马赛克白模：规则方格地表 + 不同灰度的体块建筑。
+scene.add(new THREE.HemisphereLight(0xf4f3ef,0x62645f,2.0));
+const sun=new THREE.DirectionalLight(0xffffff,2.15);
+sun.position.set(-90,140,80);
+sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+sun.shadow.camera.left=-230;sun.shadow.camera.right=230;
+sun.shadow.camera.top=230;sun.shadow.camera.bottom=-230;
+sun.shadow.bias=-.00025;
+scene.add(sun);
+const fill=new THREE.DirectionalLight(0xdce0df,.45);
+fill.position.set(90,35,-100);scene.add(fill);
+
+const mat=(color,roughness=1,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const tileMats=[0xe4e4e0,0xd3d3cf,0xc1c2be,0xefefeb].map(c=>mat(c));
 const tileGeo=new THREE.PlaneGeometry(10,10);
-const tileMats=[0xe9e9e6,0xd4d4d1,0xbfc0bd,0xf5f5f2].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
-for(let x=-40;x<40;x++)for(let z=-30;z<30;z++){
- const tile=new THREE.Mesh(tileGeo,tileMats[(Math.abs(x*7+z*13)+((x*z)%3+3))%4]);
- tile.rotation.x=-Math.PI/2;tile.position.set(x*10,.0,z*10);scene.add(tile);
+tileGeo.rotateX(-Math.PI/2);
+const dummy=new THREE.Object3D();
+const groups=tileMats.map(()=>[]);
+for(let ix=0;ix<80;ix++)for(let iz=0;iz<60;iz++){
+ const x=-395+ix*10,z=-295+iz*10;
+ const n=(ix*13+iz*17+ix*iz*3)%4;
+ dummy.position.set(x,0,z);dummy.updateMatrix();groups[n].push(dummy.matrix.clone());
 }
-const grid=new THREE.GridHelper(800,80,0x888888,0xb8b8b8);grid.position.y=.025;grid.material.transparent=true;grid.material.opacity=.28;scene.add(grid);
-function block(x,z,w,d,h,shade=0xc8c8c5){
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:shade,roughness:1}));
- m.position.set(x,h/2,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);
- const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.18,.12,d+.18),new THREE.MeshStandardMaterial({color:0xf0f0ed,roughness:1}));
- roof.position.set(x,h+.06,z);scene.add(roof);
-}
-for(let i=0;i<16;i++){const x=((i%4)-1.5)*34-12,z=(Math.floor(i/4)-1.5)*38-22;block(x,z,13+(i%3)*3,11+(i%2)*4,5+(i%4)*2,[0xc5c5c2,0xd9d9d6,0xb8b8b5][i%3])}
-for(let i=0;i<10;i++)block(-155+i*34,95,18,14,4+(i%3)*2,0xd1d1ce);
-function road(x,z,w,d){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({color:0xaaaaa7,roughness:1}));m.rotation.x=-Math.PI/2;m.position.set(x,.04,z);scene.add(m)}
-road(0,0,16,600);road(-90,0,230,12);road(90,-70,220,12);
+groups.forEach((matrices,i)=>{
+ const mesh=new THREE.InstancedMesh(tileGeo,tileMats[i],matrices.length);
+ matrices.forEach((m,j)=>mesh.setMatrixAt(j,m));
+ mesh.instanceMatrix.needsUpdate=true;mesh.receiveShadow=true;scene.add(mesh);
+});
+const grid=new THREE.GridHelper(800,80,0x777875,0xa9aaa6);
+grid.position.y=.018;grid.material.transparent=true;grid.material.opacity=.19;scene.add(grid);
 
-// 第一人称双手：固定在相机空间，随走路/跑步自然反向摆臂。
-const hands=new THREE.Group();camera.add(hands);scene.add(camera);
-const sleeveMat=new THREE.MeshStandardMaterial({color:0x777b79,roughness:.95});
-const gloveMat=new THREE.MeshStandardMaterial({color:0xb8b9b5,roughness:.9});
-const armPivots=[];
-for(const side of [-1,1]){
- const pivot=new THREE.Group();pivot.position.set(side*.34,-.34,-.62);hands.add(pivot);armPivots.push(pivot);
- const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.085,.105,.48,8),sleeveMat);sleeve.rotation.x=-.25;sleeve.position.set(0,-.17,0);pivot.add(sleeve);
- const hand=new THREE.Mesh(new THREE.BoxGeometry(.14,.13,.19),gloveMat);hand.position.set(0,-.42,-.025);pivot.add(hand);
- const thumb=new THREE.Mesh(new THREE.BoxGeometry(.055,.11,.08),gloveMat);thumb.position.set(side*.075,-.4,-.01);pivot.add(thumb);
+const solid=[];
+const buildingMat=[0xbabbb7,0xd0d0cc,0xaeadab,0xd9d9d4].map(c=>mat(c,.96));
+const roofMat=mat(0x858783),glassMat=mat(0x626a69,.32,.12),darkMat=mat(0x565a58),trimMat=mat(0x989a95);
+function addBox(x,y,z,w,h,d,material,cast=true){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+ m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m;
 }
-let yaw=0,pitch=0,started=false,locked=false,elapsed=0,movePhase=0,stamina=100,jumpY=0,jumpV=0,toastTimer;
+function addRoad(x,z,w,d){
+ const road=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat(0x858783));
+ road.rotation.x=-Math.PI/2;road.position.set(x,.045,z);road.receiveShadow=true;scene.add(road);
+}
+function addLine(x,z,w,d,color=0xc9c9c4){
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat(color));
+ m.rotation.x=-Math.PI/2;m.position.set(x,.062,z);scene.add(m);
+}
+function addBuilding(x,z,w,d,h,variant=0,rotation=0){
+ const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),buildingMat[variant%buildingMat.length]);
+ body.position.set(x,h/2,z);body.rotation.y=rotation;body.castShadow=true;body.receiveShadow=true;scene.add(body);
+ const roof=addBox(x,h+.09,z,w+.22,.18,d+.22,roofMat);
+ roof.rotation.y=rotation;
+ solid.push({x,z,w:w*.94,d:d*.94,h,low:false});
+ const floors=Math.max(1,Math.floor((h-1.6)/2.5));
+ const cols=Math.max(2,Math.floor(w/2.5));
+ for(let row=0;row<floors;row++)for(let col=0;col<cols;col++){
+  const lx=-w/2+1.25+col*(w-2.5)/Math.max(1,cols-1);
+  const ly=1.45+row*2.35;
+  const front=new THREE.Mesh(new THREE.BoxGeometry(.78,.92,.065),glassMat);
+  front.position.set(x+lx,h>ly?ly:h*.55,z-d/2-.035);front.rotation.y=rotation;scene.add(front);
+  if(col%2===0){
+   const side=new THREE.Mesh(new THREE.BoxGeometry(.065,.92,.78),glassMat);
+   side.position.set(x+w/2+.035,h>ly?ly:h*.55,z-d/2+1.3+col*.25);
+   side.rotation.y=rotation;scene.add(side);
+  }
+ }
+ // Door, lintel and rooftop ventilation details.
+ const door=new THREE.Mesh(new THREE.BoxGeometry(1.05,1.9,.09),darkMat);
+ door.position.set(x,h>2.2?1: h*.35,z-d/2-.06);door.rotation.y=rotation;scene.add(door);
+ addBox(x+w*.24,h+.3,z,.72,.48,.72,trimMat);
+ addBox(x-w*.22,h+.26,z,.5,.4,.5,darkMat);
+ if(variant===2){
+  const rubble=addBox(x+w*.28,.35,z+d*.3,Math.min(3,w*.35),.7,1.5,trimMat);
+  rubble.rotation.y=.3;
+ }
+}
+function addLowObstacle(x,z,w,d,h,color=0x9b9d98){
+ addBox(x,h/2,z,w,h,d,mat(color));
+ solid.push({x,z,w,d,h,low:true});
+}
+function addTree(x,z,scale=1){
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*scale,.2*scale,2.1*scale,7),mat(0x85837e));
+ trunk.position.set(x,1.05*scale,z);trunk.castShadow=true;scene.add(trunk);
+ const crownMat=mat(0xb6b9b1);
+ for(let i=0;i<4;i++){
+  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.85*scale,1),crownMat);
+  crown.position.set(x+Math.sin(i*2.1)*.43*scale,2.15*scale+(i%2)*.48*scale,z+Math.cos(i*2.1)*.43*scale);
+  crown.castShadow=true;scene.add(crown);
+ }
+ solid.push({x,z,w:.55*scale,d:.55*scale,h:2.4*scale,low:false});
+}
+function addStreetlight(x,z){
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,5.2,8),darkMat);
+ pole.position.set(x,2.6,z);pole.castShadow=true;scene.add(pole);
+ const arm=addBox(x+.55,5.05,z,.95,.08,.08,trimMat);
+ const lamp=addBox(x+1.02,4.96,z,.45,.12,.32,mat(0xe4e2d7,.4));
+}
+function addRoadMarkings(){
+ for(const z of [-180,-120,-60,60,120,180])for(let x=-385;x<390;x+=15)addLine(x,z,5,.16,0xb7b9b4);
+ for(const x of [-180,-120,120,180])for(let z=-285;z<290;z+=15)addLine(x,z,.16,5,0xb7b9b4);
+}
+addRoad(0,0,15,600);addRoad(-150,0,11,600);addRoad(150,0,11,600);
+addRoad(0,-150,800,12);addRoad(0,150,800,12);
+addRoad(0,-65,620,8);addRoad(0,65,620,8);
+addRoad(-75,0,8,590);addRoad(75,0,8,590);
+addRoadMarkings();
+for(const x of [-9,9,-159,-141,141,159])for(const z of [-270,270])addBox(x,.12,z,1.1,.24,16,trimMat,false);
+for(const z of [-290,290])for(let x=-390;x<=390;x+=20)addBox(x,.12,z,13,.24,.35,trimMat,false);
+
+// Irregular abandoned-village blocks. Distances leave clear lanes and a spawn courtyard.
+const plots=[
+ [-245,-225,26,22,8],[-190,-225,22,28,6],[-105,-225,30,22,10],[5,-225,24,26,7],[105,-225,28,22,9],[215,-225,34,25,11],[300,-220,23,24,6],
+ [-255,-175,23,26,7],[-185,-165,31,22,10],[-95,-165,24,28,8],[100,-165,30,24,12],[205,-165,24,25,7],[295,-160,30,24,9],
+ [-265,-95,30,22,7],[-185,-95,24,28,8],[-105,-95,33,23,11],[110,-95,30,24,9],[205,-95,28,24,7],[300,-95,31,25,10],
+ [-265,95,28,25,8],[-190,100,30,24,11],[-105,100,23,28,7],[105,100,32,24,10],[205,100,23,27,8],[300,100,30,24,12],
+ [-255,170,25,24,7],[-175,175,32,24,9],[-95,175,24,25,6],[100,175,30,25,8],[200,175,28,23,10],[290,175,32,26,7],
+ [-245,235,26,24,9],[-150,235,30,22,7],[-45,235,25,25,8],[70,235,28,22,6],[180,235,32,25,10],[285,235,24,23,8]
+];
+plots.forEach((p,i)=>addBuilding(p[0],p[1],p[2],p[3],p[4],i%4,(i%5===0?.025:0)));
+// A few raised warehouse blocks and an open checkpoint yard.
+addBuilding(-330,20,34,55,13,2);
+addBuilding(330,-20,42,48,15,1);
+addBuilding(335,210,48,32,12,3);
+addLowObstacle(-18,42,4,1.2,.85,0x999b96);
+addLowObstacle(23,42,4,1.2,.85,0x999b96);
+addLowObstacle(-42,-30,2.5,2.5,.9,0xaaa9a3);
+addLowObstacle(-35,-30,2.5,2.5,.9,0xaaa9a3);
+addLowObstacle(45,28,5,1.1,.78,0x8e918c);
+addLowObstacle(52,28,5,1.1,.78,0x8e918c);
+for(let i=0;i<30;i++){
+ const x=-360+(i*47)%720,z=-270+((i*83)%540);
+ if(Math.abs(x)<60&&Math.abs(z)<55)continue;
+ addTree(x,z,.75+(i%4)*.12);
+}
+for(let z=-240;z<=240;z+=80){addStreetlight(-14,z);addStreetlight(164,z)}
+// Scattered rubble and concrete slabs give the ground a readable scale.
+for(let i=0;i<38;i++){
+ const x=-350+(i*61)%700,z=-250+(i*97)%500;
+ if(Math.abs(x)<35&&Math.abs(z)<35)continue;
+ const r=addBox(x,.16+(i%3)*.07,z,1.1+(i%4)*.35,.32+(i%3)*.14,1.2+(i%2)*.4,mat(i%2?0xb7b8b3:0x9fa19c));
+ r.rotation.y=(i%7)*.23;
+}
+
+// First-person character: layered sleeves, cuffs, articulated glove palms and fingers.
+const hands=new THREE.Group();camera.add(hands);scene.add(camera);
+const sleeveMat=mat(0x555b58,.92),sleeveEdge=mat(0x343936),gloveMat=mat(0x272d2b,.86),gloveHighlight=mat(0x555d58,.7),stitchMat=mat(0x959b91);
+const armPivots=[];
+function makeFinger(parent,x,y,z,len,angle=0){
+ const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.022,.075,3,7),gloveMat);
+ finger.position.set(x,y,z);finger.rotation.x=angle;finger.castShadow=true;parent.add(finger);
+ const knuckle=new THREE.Mesh(new THREE.SphereGeometry(.024,7,6),gloveHighlight);
+ knuckle.position.set(x,y+.025,z-.035);parent.add(knuckle);
+}
+for(const side of [-1,1]){
+ const pivot=new THREE.Group();pivot.position.set(side*.34,-.32,-.58);hands.add(pivot);armPivots.push(pivot);
+ const forearm=new THREE.Mesh(new THREE.CylinderGeometry(.085,.115,.48,10),sleeveMat);
+ forearm.position.set(0,-.2,.015);forearm.rotation.x=-.19;forearm.castShadow=true;pivot.add(forearm);
+ const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.092,.098,.105,10),sleeveEdge);
+ cuff.position.set(0,-.405,-.025);cuff.castShadow=true;pivot.add(cuff);
+ const cuffLine=new THREE.Mesh(new THREE.CylinderGeometry(.094,.094,.018,10),stitchMat);
+ cuffLine.position.set(0,-.408,-.025);pivot.add(cuffLine);
+ const palm=new THREE.Mesh(new THREE.BoxGeometry(.145,.115,.19),gloveMat);
+ palm.position.set(0,-.49,-.085);palm.rotation.x=-.12;palm.castShadow=true;pivot.add(palm);
+ const backplate=new THREE.Mesh(new THREE.BoxGeometry(.105,.026,.105),gloveHighlight);
+ backplate.position.set(0,-.435,-.09);pivot.add(backplate);
+ for(let f=0;f<4;f++)makeFinger(pivot,(f-1.5)*.032,-.54,-.205,1,-.12);
+ const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.025,.075,3,7),gloveMat);
+ thumb.position.set(side*.105,-.5,-.105);thumb.rotation.z=side*-.72;thumb.rotation.x=-.35;pivot.add(thumb);
+ const seam=new THREE.Mesh(new THREE.BoxGeometry(.012,.012,.22),stitchMat);
+ seam.position.set(side*.057,-.445,.012);pivot.add(seam);
+}
+
+let yaw=0,pitch=0,started=false,locked=false,elapsed=0,movePhase=0,stamina=100,jumpY=0,jumpV=0,stanceY=0,toastTimer;
 const keys={},touch={x:0,y:0,prone:false,crouch:false,jump:false,vault:false};
 const clock=new THREE.Clock();
-const $=id=>document.getElementById(id);
-function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,1500)}
+function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,1600)}
 function updateStamina(){$('staminaText').textContent=Math.round(stamina);$('staminaFill').style.width=stamina+'%'}
 function start(){started=true;$('start-screen').classList.add('hidden');if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();toast('第一人称训练开始')}
 $('startButton').addEventListener('click',start);
@@ -59,7 +202,7 @@ document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.00
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 
-// 右半屏拖动视角，独立 pointer id，避免与左摇杆互相抢输入。
+// Right-side touch look. The movement stick and action controls retain independent pointer IDs.
 let lookPointer=null,lastLookX=0,lastLookY=0;
 renderer.domElement.addEventListener('pointerdown',e=>{
  if(e.pointerType==='touch'&&e.clientX>innerWidth*.38&&!e.target.closest('#actions,#gear,#settings,#confirmExit')){
@@ -76,24 +219,37 @@ renderer.domElement.addEventListener('pointermove',e=>{
 function endLook(e){if(e.pointerId===lookPointer)lookPointer=null}
 renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);
 
-// 左侧摇杆：小幅推行走，大幅推自动跑步；前后左右均为模拟量。
+// Analog mobile stick: a short forward push walks; a deep forward push sprints.
 const zone=$('stick-zone'),knob=$('stick-knob');let stickId=null,stickCenter={x:0,y:0};
-zone.addEventListener('pointerdown',e=>{if(editing)return;stickId=e.pointerId;const r=$('stick-base').getBoundingClientRect();stickCenter={x:r.left+r.width/2,y:r.top+r.height/2};zone.setPointerCapture(e.pointerId);moveStick(e)});
+zone.addEventListener('pointerdown',e=>{
+ if(editing)return;
+ stickId=e.pointerId;
+ const r=$('stick-base').getBoundingClientRect();
+ stickCenter={x:r.left+r.width/2,y:r.top+r.height/2};
+ zone.setPointerCapture(e.pointerId);moveStick(e);
+});
 zone.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e)});
-function moveStick(e){const dx=e.clientX-stickCenter.x,dy=e.clientY-stickCenter.y,len=Math.hypot(dx,dy),max=47,k=Math.min(1,max/(len||1));touch.x=dx*k/max;touch.y=-dy*k/max;knob.style.transform='translate('+dx*k+'px,'+dy*k+'px)'}
+function moveStick(e){
+ const dx=e.clientX-stickCenter.x,dy=e.clientY-stickCenter.y,len=Math.hypot(dx,dy),max=47,k=Math.min(1,max/(len||1));
+ touch.x=dx*k/max;touch.y=-dy*k/max;
+ knob.style.transform='translate('+dx*k+'px,'+dy*k+'px)';
+}
 function releaseStick(e){if(e.pointerId!==stickId)return;stickId=null;touch.x=touch.y=0;knob.style.transform='translate(0,0)'}
 zone.addEventListener('pointerup',releaseStick);zone.addEventListener('pointercancel',releaseStick);
 
-// 动作键采用按下/松开状态；跳跃按钮兼作翻越触发入口（后续接入障碍检测）。
+// Action controls are hold-based; vault only clears a low obstacle when one is actually in front.
 document.querySelectorAll('#actions button').forEach(btn=>{
  const action=btn.dataset.action;
- btn.addEventListener('pointerdown',e=>{if(editing){beginButtonDrag(e,btn);return}e.preventDefault();btn.setPointerCapture(e.pointerId);touch[action]=true;btn.classList.add('active')});
+ btn.addEventListener('pointerdown',e=>{
+  if(editing){beginButtonDrag(e,btn);return}
+  e.preventDefault();btn.setPointerCapture(e.pointerId);touch[action]=true;btn.classList.add('active');
+ });
  const off=()=>{touch[action]=false;btn.classList.remove('active')};
  btn.addEventListener('pointerup',e=>{if(editing){endButtonDrag(e,btn);return}off()});
  btn.addEventListener('pointercancel',off);btn.addEventListener('lostpointercapture',off);
 });
 
-// 键位编辑采用草稿：拖动/尺寸/透明度仅在点保存后生效；退出时询问是否保存。
+// Editable mobile key layout: changes remain drafts until Save is pressed.
 let editing=false,dirty=false,drag=null;
 const actionButtons=[...document.querySelectorAll('#actions button')];
 function readLayout(){try{return JSON.parse(localStorage.getItem('mujin-layout')||'{}')}catch{return {}}}
@@ -108,61 +264,134 @@ function applySavedLayout(){
  actionButtons.forEach(b=>{b.style.width=size+'px';b.style.height=size+'px';b.style.opacity=opacity/100});
 }
 let draft={};
-function beginEdit(){editing=true;dirty=false;draft={layout:readLayout(),size:Number(localStorage.getItem('mujin-size')||64),opacity:Number(localStorage.getItem('mujin-opacity')||78)};$('settings').classList.remove('hidden');$('editorHint').textContent='拖动按钮调整位置；调整完成后点击保存';$('buttonSize').value=draft.size;$('opacity').value=draft.opacity;actionButtons.forEach(b=>b.classList.add('editing'))}
+function beginEdit(){
+ editing=true;dirty=false;
+ draft={layout:readLayout(),size:Number(localStorage.getItem('mujin-size')||64),opacity:Number(localStorage.getItem('mujin-opacity')||78)};
+ $('settings').classList.remove('hidden');$('editorHint').textContent='拖动按钮调整位置；调整完成后点击保存';
+ $('buttonSize').value=draft.size;$('opacity').value=draft.opacity;
+ actionButtons.forEach(b=>b.classList.add('editing'));
+}
 function previewDraft(){actionButtons.forEach(b=>{b.style.width=draft.size+'px';b.style.height=draft.size+'px';b.style.opacity=draft.opacity/100});dirty=true}
-function beginButtonDrag(e,btn){drag={btn,id:e.pointerId,x:e.clientX,y:e.clientY,left:btn.getBoundingClientRect().left,top:btn.getBoundingClientRect().top,moved:false};btn.setPointerCapture(e.pointerId)}
-function endButtonDrag(e,btn){if(!drag||drag.btn!==btn||drag.id!==e.pointerId)return;drag=null}
+function beginButtonDrag(e,btn){drag={btn,id:e.pointerId,x:e.clientX,y:e.clientY,left:btn.getBoundingClientRect().left,top:btn.getBoundingClientRect().top};btn.setPointerCapture(e.pointerId)}
+function endButtonDrag(e,btn){if(drag&&drag.btn===btn&&drag.id===e.pointerId)drag=null}
 document.addEventListener('pointermove',e=>{
  if(!editing||!drag||drag.id!==e.pointerId)return;
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
- if(Math.hypot(dx,dy)>3){drag.moved=true;const left=THREE.MathUtils.clamp(drag.left+dx,4,innerWidth-btnWidth(drag.btn)-4),top=THREE.MathUtils.clamp(drag.top+dy,60,innerHeight-btnHeight(drag.btn)-4);drag.btn.style.position='fixed';drag.btn.style.left=left+'px';drag.btn.style.top=top+'px';drag.btn.style.right='auto';drag.btn.style.bottom='auto';draft.layout[drag.btn.dataset.action]={left:left+'px',top:top+'px'};dirty=true}
+ if(Math.hypot(dx,dy)>3){
+  const left=THREE.MathUtils.clamp(drag.left+dx,4,innerWidth-drag.btn.getBoundingClientRect().width-4);
+  const top=THREE.MathUtils.clamp(drag.top+dy,60,innerHeight-drag.btn.getBoundingClientRect().height-4);
+  drag.btn.style.position='fixed';drag.btn.style.left=left+'px';drag.btn.style.top=top+'px';
+  drag.btn.style.right='auto';drag.btn.style.bottom='auto';
+  draft.layout[drag.btn.dataset.action]={left:left+'px',top:top+'px'};dirty=true;
+ }
 });
-function btnWidth(b){return b.getBoundingClientRect().width}function btnHeight(b){return b.getBoundingClientRect().height}
 $('buttonSize').addEventListener('input',()=>{draft.size=Number($('buttonSize').value);previewDraft()});
 $('opacity').addEventListener('input',()=>{draft.opacity=Number($('opacity').value);previewDraft()});
 $('sensitivity').value=localStorage.getItem('mujin-sens')||100;
-$('sensitivity').addEventListener('input',()=>{localStorage.setItem('mujin-sens',$('sensitivity').value)});
+$('sensitivity').addEventListener('input',()=>localStorage.setItem('mujin-sens',$('sensitivity').value));
 $('gear').addEventListener('click',beginEdit);
 $('saveKeys').addEventListener('click',()=>{
- localStorage.setItem('mujin-layout',JSON.stringify(draft.layout));localStorage.setItem('mujin-size',String(draft.size));localStorage.setItem('mujin-opacity',String(draft.opacity));applySavedLayout();dirty=false;editing=false;$('settings').classList.add('hidden');actionButtons.forEach(b=>b.classList.remove('editing'));toast('新键位已保存');
+ localStorage.setItem('mujin-layout',JSON.stringify(draft.layout));
+ localStorage.setItem('mujin-size',String(draft.size));
+ localStorage.setItem('mujin-opacity',String(draft.opacity));
+ applySavedLayout();dirty=false;editing=false;$('settings').classList.add('hidden');
+ actionButtons.forEach(b=>b.classList.remove('editing'));toast('新键位已保存');
 });
-$('exitEditor').addEventListener('click',()=>{
- if(dirty){$('confirmExit').classList.remove('hidden')}else closeEditor(false);
-});
-$('saveExit').addEventListener('click',()=>{$('saveKeys').click()});
+$('exitEditor').addEventListener('click',()=>{if(dirty)$('confirmExit').classList.remove('hidden');else closeEditor(false)});
+$('saveExit').addEventListener('click',()=>$('saveKeys').click());
 $('discardExit').addEventListener('click',()=>{applySavedLayout();closeEditor(true)});
 $('cancelExit').addEventListener('click',()=>$('confirmExit').classList.add('hidden'));
-function closeEditor(discard){$('confirmExit').classList.add('hidden');$('settings').classList.add('hidden');editing=false;dirty=false;drag=null;actionButtons.forEach(b=>b.classList.remove('editing'));if(discard)toast('未保存的键位修改已放弃')}
-$('resetKeys').addEventListener('click',()=>{draft.layout={};draft.size=64;draft.opacity=78;$('buttonSize').value=64;$('opacity').value=78;actionButtons.forEach(b=>{b.style.position='';b.style.left='';b.style.top='';b.style.right='';b.style.bottom=''});previewDraft()});
+function closeEditor(discard){
+ $('confirmExit').classList.add('hidden');$('settings').classList.add('hidden');
+ editing=false;dirty=false;drag=null;actionButtons.forEach(b=>b.classList.remove('editing'));
+ if(discard)toast('未保存的键位修改已放弃');
+}
+$('resetKeys').addEventListener('click',()=>{
+ draft.layout={};draft.size=64;draft.opacity=78;
+ $('buttonSize').value=64;$('opacity').value=78;
+ actionButtons.forEach(b=>{b.style.position='';b.style.left='';b.style.top='';b.style.right='';b.style.bottom=''});
+ previewDraft();
+});
 applySavedLayout();
 
+function isBlocked(x,z){
+ for(const c of solid){
+  if(jumpY>c.h+.18)continue;
+  if(x>c.x-c.w/2-.36&&x<c.x+c.w/2+.36&&z>c.z-c.d/2-.36&&z<c.z+c.d/2+.36)return true;
+ }
+ return false;
+}
+function lowObstacleAhead(){
+ const fx=-Math.sin(yaw),fz=-Math.cos(yaw);
+ const px=camera.position.x+fx*1.05,pz=camera.position.z+fz*1.05;
+ return solid.some(c=>c.low&&Math.abs(px-c.x)<c.w/2+.55&&Math.abs(pz-c.z)<c.d/2+.55);
+}
+let lastJump=false,lastVault=false;
+let modeText='待机';
 function update(dt){
  if(!started)return;
  const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+touch.y;
  const s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+touch.x;
  const mag=Math.min(1,Math.hypot(f,s));
  const moving=mag>.08,prone=!!(keys.KeyZ||touch.prone),crouch=!!(keys.KeyC||touch.crouch);
- const run=mag>=.58&&!prone&&!crouch&&f>0;
+ const keyboardRun=!!(keys.ShiftLeft||keys.ShiftRight);
+ const wantsRun=(touch.y>=.58||keyboardRun)&&f>.05&&!prone&&!crouch&&stamina>0;
+ const run=wantsRun&&moving;
  const speed=prone?.55:crouch?1.05:run?5.4:moving?2.0:0;
  if(run)stamina=Math.max(0,stamina-4*dt);else if(!moving)stamina=Math.min(100,stamina+5*dt);
- if(stamina<=0&&run)stamina=0;
  updateStamina();
- const dir=new THREE.Vector3(s,0,-f);if(dir.lengthSq()>1)dir.normalize();dir.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
- camera.position.addScaledVector(dir,speed*dt);
- camera.position.x=THREE.MathUtils.clamp(camera.position.x,-390,390);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-290,290);
- const jumpPressed=touch.jump||touch.vault||keys.Space;
- if(jumpPressed&&jumpY===0&&!prone){jumpV=touch.vault?6.2:5.2;touch.jump=false;touch.vault=false}
+ const dir=new THREE.Vector3(s,0,-f);
+ if(dir.lengthSq()>1)dir.normalize();
+ dir.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+ const nx=camera.position.x+dir.x*speed*dt,nz=camera.position.z+dir.z*speed*dt;
+ if(!isBlocked(nx,nz)){camera.position.x=nx;camera.position.z=nz}
+ else{
+  if(!isBlocked(nx,camera.position.z))camera.position.x=nx;
+  if(!isBlocked(camera.position.x,nz))camera.position.z=nz;
+ }
+ camera.position.x=THREE.MathUtils.clamp(camera.position.x,-394,394);
+ camera.position.z=THREE.MathUtils.clamp(camera.position.z,-294,294);
+ const jumpPressed=!!(keys.Space||touch.jump),vaultPressed=!!touch.vault;
+ if(jumpPressed&&!lastJump&&jumpY===0&&!prone){jumpV=5.4}
+ if(vaultPressed&&!lastVault&&jumpY===0&&!prone){
+  if(lowObstacleAhead())jumpV=7.1;
+  else toast('前方没有可翻越的低障碍');
+ }
+ lastJump=jumpPressed;lastVault=vaultPressed;
  jumpV-=14*dt;jumpY=Math.max(0,jumpY+jumpV*dt);if(jumpY===0)jumpV=0;
- camera.position.y=1.68+(prone?-.95:crouch?-.48:0)+jumpY;
+ const targetStance=prone?-.92:crouch?-.46:0;
+ stanceY=THREE.MathUtils.damp(stanceY,targetStance,12,dt);
+ camera.position.y=1.68+stanceY+jumpY;
  camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
  movePhase+=dt*(run?13:moving?7:2);
- const swing=moving?Math.sin(movePhase)*(run?.42:.24):Math.sin(movePhase)*.012;
+ const swing=moving?Math.sin(movePhase)*(run?.43:.23):Math.sin(elapsed*1.6)*.012;
+ const bob=moving?Math.abs(Math.sin(movePhase*2))*(run?.025:.012):Math.sin(elapsed*1.5)*.006;
  armPivots[0].rotation.x=swing;armPivots[1].rotation.x=-swing;
- armPivots[0].rotation.z=.08;armPivots[1].rotation.z=-.08;
- hands.position.y=prone?-.22:crouch?-.12:0;
- elapsed+=dt;const left=Math.max(0,900-elapsed);$('clock').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(Math.floor(left%60)).padStart(2,'0');
+ armPivots[0].rotation.z=.08+(run?.045:0);armPivots[1].rotation.z=-.08-(run?.045:0);
+ armPivots[0].rotation.y=Math.sin(movePhase)*.035;armPivots[1].rotation.y=-Math.sin(movePhase)*.035;
+ hands.position.y=stanceY*.28+bob;
+ hands.position.x=moving?Math.sin(movePhase)*.012:0;
+ hands.rotation.z=moving?Math.sin(movePhase)*.012:0;
+ elapsed+=dt;
+ const left=Math.max(0,900-elapsed);
+ $('clock').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(Math.floor(left%60)).padStart(2,'0');
+ modeText=prone?'趴姿':crouch?'蹲姿':run?'跑步':moving?'走路':'待机';
+ if($('movementMode'))$('movementMode').textContent=modeText;
 }
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);update(dt);renderer.render(scene,camera)}
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.05);
+ update(dt);renderer.render(scene,camera);
+}
 animate();
-setTimeout(()=>{loading.classList.add('hidden');hud.classList.remove('hidden');if(matchMedia('(pointer:coarse)').matches){started=true;toast('左侧摇杆：轻推走路，大幅推跑步；右侧按钮控制姿态')}else toast('点击进入，WASD 移动，鼠标观察')},650);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))});
+setTimeout(()=>{
+ loading.classList.add('hidden');hud.classList.remove('hidden');
+ if(matchMedia('(pointer:coarse)').matches){
+  started=true;$('start-screen').classList.add('hidden');
+  toast('轻推摇杆走路 · 大幅前推跑步 · 右侧滑动观察');
+ }else toast('点击进入训练场 · WASD 移动 · Shift 冲刺');
+},650);
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
+});
