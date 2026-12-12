@@ -249,7 +249,9 @@ viewmodelLoader.load(new URL('../assets/arms/wrad-arms.glb',import.meta.url).hre
  if(!rightSocket){console.error('Rig missing right-hand weapon socket.');return}
  viewmodelBones={
   leftShoulder:bone('shoulder.l'),leftUpper:bone('bicep.l'),leftForearm:bone('forearm.l'),
-  rightShoulder:bone('shoulder.r'),rightUpper:bone('bicep.r'),rightForearm:bone('forearm.r')
+  leftTwist0:bone('forearm.Twist0.l'),leftTwist1:bone('forearm.Twist1.l'),leftWrist:bone('wrist.l'),
+  rightShoulder:bone('shoulder.r'),rightUpper:bone('bicep.r'),rightForearm:bone('forearm.r'),
+  rightTwist0:bone('forearm.Twist0.r'),rightTwist1:bone('forearm.Twist1.r'),rightWrist:bone('wrist.r')
  };
  viewmodelRest={};
  for(const [key,value] of Object.entries(viewmodelBones))if(value)viewmodelRest[key]=value.quaternion.clone();
@@ -526,13 +528,37 @@ function update(dt){
    const bone=viewmodelBones[key],rest=viewmodelRest[key];
    if(bone&&rest)bone.quaternion.copy(rest).multiply(new THREE.Quaternion().setFromAxisAngle(axis,amount));
   };
-  const raise=climbingPose?.30:airborne?.18:prone?-.10:crouch?.06:0;
-  rotate('leftShoulder',-swing*.10+raise*.30,axisX);
-  rotate('rightShoulder',swing*.10+raise*.30,axisX);
-  rotate('leftUpper',swing*.12,axisZ);
-  rotate('rightUpper',-swing*.12,axisZ);
-  rotate('leftForearm',Math.cos(movePhase)*.025,axisX);
-  rotate('rightForearm',Math.cos(movePhase+.4)*.025,axisX);
+  const phase=movePhase;
+  const gait=moving?Math.sin(phase):0;
+  const gaitRun=run?1:.66;
+  const idle=Math.sin(elapsed*1.25);
+  const raise=climbingPose?.48:airborne?.24:prone?-.18:crouch?.10:0;
+  const action=knifeSystem?.getAnimationState?.()||{attack:0,inspect:0};
+  const attackWeight=Math.sin(action.attack*Math.PI);
+  const inspectWeight=Math.sin(action.inspect*Math.PI);
+
+  // Opposing shoulder/elbow cycles: the left arm swings freely while the
+  // knife arm is deliberately damped so the blade remains readable in view.
+  rotate('leftShoulder',-gait*.24*gaitRun+raise*.34+idle*.012,axisX);
+  rotate('rightShoulder',gait*.17*gaitRun+raise*.28+idle*.009,axisX);
+  rotate('leftUpper',gait*.34*gaitRun+idle*.018,axisZ);
+  rotate('rightUpper',-gait*.18*gaitRun-idle*.012,axisZ);
+  rotate('leftForearm',Math.cos(phase)*.13*(moving?gaitRun:0)+raise*.12,axisX);
+  rotate('rightForearm',Math.cos(phase+.35)*.075*(moving?gaitRun:0)+raise*.10,axisX);
+  rotate('leftTwist0',gait*.045*gaitRun,axisX);
+  rotate('leftTwist1',gait*.035*gaitRun,axisX);
+  rotate('rightTwist0',-gait*.025*gaitRun,axisX);
+  rotate('rightTwist1',-gait*.02*gaitRun,axisX);
+  rotate('leftWrist',gait*.055*gaitRun+idle*.012,axisZ);
+  rotate('rightWrist',-gait*.035*gaitRun,axisZ);
+
+  // Match the arm pose to the knife's attack and inspection timelines.
+  rotate('rightShoulder',-attackWeight*.13-inspectWeight*.18,axisX);
+  rotate('rightUpper',-attackWeight*.28+inspectWeight*.22,axisZ);
+  rotate('rightForearm',attackWeight*.48-inspectWeight*.30,axisX);
+  rotate('rightWrist',attackWeight*.16-inspectWeight*.32,axisZ);
+  rotate('leftShoulder',-inspectWeight*.08,axisX);
+  rotate('leftUpper',inspectWeight*.10,axisZ);
  }
  // Raise the first-person arms into the lower camera frustum; the previous
  // wrist anchor sat below the visible screen edge at the normal camera FOV.
