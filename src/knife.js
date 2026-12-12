@@ -27,19 +27,19 @@ export function createKnifeSystem(rightWrist, notify = () => {}) {
     knife.name = 'LocalFirstPersonKnife';
 
     const steel = new THREE.MeshStandardMaterial({
-      color: 0xb7c0c2, metalness: 0.88, roughness: 0.24, depthTest: false, depthWrite: false
+      color: 0xb7c0c2, metalness: 0.88, roughness: 0.24, depthTest: true, depthWrite: true
     });
     const edgeSteel = new THREE.MeshStandardMaterial({
-      color: 0xe4e8e8, metalness: 0.92, roughness: 0.18, depthTest: false, depthWrite: false
+      color: 0xe4e8e8, metalness: 0.92, roughness: 0.18, depthTest: true, depthWrite: true
     });
     const darkSteel = new THREE.MeshStandardMaterial({
-      color: 0x343b3a, metalness: 0.62, roughness: 0.34, depthTest: false, depthWrite: false
+      color: 0x343b3a, metalness: 0.62, roughness: 0.34, depthTest: true, depthWrite: true
     });
     const grip = new THREE.MeshStandardMaterial({
-      color: 0x242a28, roughness: 0.86, depthTest: false, depthWrite: false
+      color: 0x242a28, roughness: 0.86, depthTest: true, depthWrite: true
     });
     const gripRidge = new THREE.MeshStandardMaterial({
-      color: 0x424a46, roughness: 0.8, depthTest: false, depthWrite: false
+      color: 0x424a46, roughness: 0.8, depthTest: true, depthWrite: true
     });
 
     const bladeShape = new THREE.Shape();
