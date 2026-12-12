@@ -287,10 +287,13 @@ armRigs.forEach(arm=>{
  handLoader.load(handAssetUrls[handedness],gltf=>{
   const model=gltf.scene;
   // The WebXR generic-hand source is Y-up with fingertips extending down from the wrist.
-  // Rotate it into the first-person forward axis and retain the procedural glove until validated.
+  // Align its named wrist joint to our arm rig, then turn the fingers into camera-forward -Z.
   model.rotation.x=-Math.PI/2;
   model.scale.setScalar(1.08);
-  model.position.set(0,0,-.012);
+  const wristBone=model.getObjectByName('wrist');
+  if(wristBone){
+   model.position.copy(wristBone.position).multiplyScalar(model.scale.x).applyQuaternion(model.quaternion).negate();
+  }
   model.traverse(node=>{
    if(node.isSkinnedMesh){node.frustumCulled=false;node.castShadow=true;node.receiveShadow=true}
    if(node.isMesh){node.frustumCulled=false;node.castShadow=true;node.receiveShadow=true}

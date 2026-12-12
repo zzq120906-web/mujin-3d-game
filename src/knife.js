@@ -142,8 +142,11 @@ export function createKnifeSystem(rightWrist, notify = () => {}) {
       // translation can move a 1.9 m source model far outside the first-person view.
       const scale = 0.292 / longestAxis;
       model.scale.setScalar(scale);
-      model.position.copy(center).multiplyScalar(-scale);
       model.rotation.x = -Math.PI / 2;
+      model.position.copy(center)
+        .multiplyScalar(scale)
+        .applyQuaternion(model.quaternion)
+        .negate();
       model.position.z += 0.006;
       model.name = 'CC0_Fixed_Blade_Survival_Knife';
 
