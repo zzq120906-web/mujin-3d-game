@@ -206,6 +206,7 @@ camera.add(hands);
 scene.add(camera);
 const viewmodelLoader=new GLTFLoader();
 let viewmodel=null,viewmodelBones=null,viewmodelRest=null,knifeSystem=null;
+function setRigStatus(message){const el=$('rig-status');if(el)el.textContent=message;}
 const outfitPresets={
  field:{sleeve:0x555b58,edge:0x343936,glove:0x272d2b,highlight:0x555d58,stitch:0x959b91},
  olive:{sleeve:0x59604a,edge:0x353c2e,glove:0x30372b,highlight:0x626b53,stitch:0x999c7d},
@@ -223,6 +224,7 @@ function applyOutfit(name){
 }
 viewmodelLoader.load(new URL('../assets/arms/wrad-arms.glb',import.meta.url).href,gltf=>{
  viewmodel=gltf.scene;
+ setRigStatus('手臂模型已读取，正在检查骨骼…');
  viewmodel.updateMatrixWorld(true);
  let bounds=new THREE.Box3().setFromObject(viewmodel);
  const size=bounds.getSize(new THREE.Vector3());
@@ -248,7 +250,8 @@ viewmodelLoader.load(new URL('../assets/arms/wrad-arms.glb',import.meta.url).hre
  const bone=name=>viewmodel.getObjectByName(name);
  const rightWrist=bone('wrist.r');
  const rightSocket=bone('socket.r')||rightWrist;
- if(!rightSocket)console.warn('Rig has no right-hand socket or wrist; knife mount unavailable.');
+ const foundBones=Object.values({leftShoulder:bone('shoulder.l'),leftUpper:bone('bicep.l'),leftForearm:bone('forearm.l'),leftWrist:bone('wrist.l'),rightShoulder:bone('shoulder.r'),rightUpper:bone('bicep.r'),rightForearm:bone('forearm.r'),rightWrist}).filter(Boolean).length;
+ if(!rightSocket){console.error('Rig has no right-hand socket or wrist; knife mount unavailable.');setRigStatus(`手臂已加载 · 骨骼 ${foundBones}/8 · 右手挂点缺失`)}
  viewmodelBones={
   leftShoulder:bone('shoulder.l'),leftUpper:bone('bicep.l'),leftForearm:bone('forearm.l'),
   leftTwist0:bone('forearm.Twist0.l'),leftTwist1:bone('forearm.Twist1.l'),leftWrist:bone('wrist.l'),
@@ -257,10 +260,10 @@ viewmodelLoader.load(new URL('../assets/arms/wrad-arms.glb',import.meta.url).hre
  };
  viewmodelRest={};
  for(const [key,value] of Object.entries(viewmodelBones))if(value)viewmodelRest[key]=value.quaternion.clone();
- knifeSystem=createKnifeSystem(rightSocket,toast);
+ if(rightSocket){knifeSystem=createKnifeSystem(rightSocket,toast);setRigStatus(`手臂已加载 · 骨骼 ${foundBones}/8 · 刀具系统就绪`)}
  applyOutfit(localStorage.getItem('mujin-outfit')||'field');
  console.info('Complete rigged first-person arms loaded',{width:size.x,height:size.y,depth:size.z,scale});
-},undefined,error=>console.error('First-person arms GLB failed to load.',error));
+},undefined,error=>{console.error('First-person arms GLB failed to load.',error);setRigStatus('手臂模型加载失败 · 请刷新页面或检查网络')});
 $('characterSkin').value=localStorage.getItem('mujin-outfit')||'field';
 $('characterSkin').addEventListener('change',()=>applyOutfit($('characterSkin').value));
 
@@ -283,9 +286,9 @@ function openGamePanel(type){
 function closeGamePanel(){$('gamePanel').classList.add('hidden');paused=false}
 function performUtilityAction(action){
  if(action==='interact'){toast('附近暂无可交互设施');return}
- if(action==='knifeAttack'){knifeSystem?.attack();return}
- if(action==='knifeInspect'){knifeSystem?.inspect();return}
- if(action==='knifeSwitch'){knifeSystem?.toggleEquip();return}
+ if(action==='knifeAttack'){if(knifeSystem)knifeSystem.attack();else toast('刀具未就绪：请查看手臂状态');return}
+ if(action==='knifeInspect'){if(knifeSystem)knifeSystem.inspect();else toast('刀具未就绪：请查看手臂状态');return}
+ if(action==='knifeSwitch'){if(knifeSystem)knifeSystem.toggleEquip();else toast('刀具未就绪：请查看手臂状态');return}
  if(action==='inventory'||action==='map'||action==='pause')openGamePanel(action);
 }
 $('closeGamePanel').addEventListener('click',closeGamePanel);
