@@ -200,9 +200,12 @@ for(let i=0;i<285;i++){
 }
 frags.forEach((m,i)=>{m.count=fragCounts[i];m.instanceMatrix.needsUpdate=true;m.castShadow=true;m.receiveShadow=true;scene.add(m)});
 
-// First-person character: procedural two-arm rig with shoulder, elbow and wrist joints.
-const hands=new THREE.Group();camera.add(hands);scene.add(camera);
-const sleeveMat=mat(0x555b58,.92),sleeveEdge=mat(0x343936),gloveMat=mat(0x272d2b,.86),gloveHighlight=mat(0x555d58,.7),stitchMat=mat(0x959b91);
+// Complete first-person arm pair: CC0 rigged WRAD ARMS model.
+const hands=new THREE.Group();
+camera.add(hands);
+scene.add(camera);
+const viewmodelLoader=new GLTFLoader();
+let viewmodel=null,viewmodelBones=null,viewmodelRest=null,knifeSystem=null;
 const outfitPresets={
  field:{sleeve:0x555b58,edge:0x343936,glove:0x272d2b,highlight:0x555d58,stitch:0x959b91},
  olive:{sleeve:0x59604a,edge:0x353c2e,glove:0x30372b,highlight:0x626b53,stitch:0x999c7d},
@@ -210,125 +213,49 @@ const outfitPresets={
 };
 function applyOutfit(name){
  const p=outfitPresets[name]||outfitPresets.field;
- sleeveMat.color.setHex(p.sleeve);sleeveEdge.color.setHex(p.edge);
- gloveMat.color.setHex(p.glove);gloveHighlight.color.setHex(p.highlight);stitchMat.color.setHex(p.stitch);
+ if(viewmodel)viewmodel.traverse(node=>{
+  if((node.isSkinnedMesh||node.isMesh)&&node.material){
+   node.material.color.setHex(p.sleeve);
+   node.material.needsUpdate=true;
+  }
+ });
  localStorage.setItem('mujin-outfit',name in outfitPresets?name:'field');
 }
-function makeFinger(parent,x,y,z,len=.105,angle=0){
- const root=new THREE.Group();
- root.position.set(x,y,z);root.rotation.x=angle;parent.add(root);
- const joints=[];
- let segmentRoot=root;
- const segmentLength=len/3;
- const radii=[.018,.015,.012];
- for(let i=0;i<3;i++){
-  const segment=new THREE.Mesh(new THREE.CapsuleGeometry(radii[i],segmentLength*.52,3,7),gloveMat);
-  segment.position.set(0,-segmentLength*.48,0);
-  segment.castShadow=true;segmentRoot.add(segment);
-  const knuckle=new THREE.Mesh(new THREE.SphereGeometry(radii[i]*1.05,7,6),gloveHighlight);
-  knuckle.position.set(0,-segmentLength*.04,0);segmentRoot.add(knuckle);
-  if(i<2){
-   const joint=new THREE.Group();joint.position.y=-segmentLength;segmentRoot.add(joint);
-   joints.push(joint);segmentRoot=joint;
-  }
+viewmodelLoader.load(new URL('../assets/arms/wrad-arms.glb',import.meta.url).href,gltf=>{
+ viewmodel=gltf.scene;
+ viewmodel.updateMatrixWorld(true);
+ let bounds=new THREE.Box3().setFromObject(viewmodel);
+ const size=bounds.getSize(new THREE.Vector3());
+ if(bounds.isEmpty()||!Number.isFinite(size.x)||size.x<0.1){
+  console.error('First-person arm asset has invalid bounds.');
+  return;
  }
- return {root,joints,rest:angle};
-}
-const armRigs=[];
-for(const side of [-1,1]){
- const shoulder=new THREE.Group();shoulder.position.set(side*.34,-.07,-.39);hands.add(shoulder);
- const upper=new THREE.Mesh(new THREE.CylinderGeometry(.078,.096,.24,10),sleeveMat);
- upper.position.set(0,-.12,.025);upper.rotation.x=-.12;upper.castShadow=true;shoulder.add(upper);
- const upperSeam=new THREE.Mesh(new THREE.BoxGeometry(.012,.22,.012),stitchMat);
- upperSeam.position.set(side*.066,-.12,-.01);shoulder.add(upperSeam);
- const elbow=new THREE.Group();elbow.position.set(0,-.24,.005);shoulder.add(elbow);
- const forearm=new THREE.Mesh(new THREE.CylinderGeometry(.066,.08,.25,10),sleeveMat);
- forearm.position.set(0,-.125,-.015);forearm.rotation.x=-.1;forearm.castShadow=true;elbow.add(forearm);
- const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.076,.08,.06,10),sleeveEdge);
- cuff.position.set(0,-.252,-.035);cuff.castShadow=true;elbow.add(cuff);
- const cuffLine=new THREE.Mesh(new THREE.CylinderGeometry(.078,.078,.012,10),stitchMat);
- cuffLine.position.set(0,-.254,-.035);elbow.add(cuffLine);
- const wrist=new THREE.Group();wrist.position.set(0,-.22,-.045);elbow.add(wrist);
- const proceduralHand=new THREE.Group();wrist.add(proceduralHand);
- const palm=new THREE.Mesh(new THREE.BoxGeometry(.145,.105,.18),gloveMat);
- palm.position.set(0,-.045,-.065);palm.rotation.x=-.12;palm.castShadow=true;proceduralHand.add(palm);
- const backplate=new THREE.Mesh(new THREE.BoxGeometry(.105,.018,.105),gloveHighlight);
- backplate.position.set(0,.012,-.07);proceduralHand.add(backplate);
- const fingers=[];
- for(let f=0;f<4;f++)fingers.push(makeFinger(proceduralHand,(f-1.5)*.032,-.075,-.16,.105,-.12));
- const thumb=new THREE.Group();thumb.position.set(side*.095,-.055,-.075);thumb.rotation.z=side*-.72;thumb.rotation.x=-.35;proceduralHand.add(thumb);
- const thumbBase=new THREE.Mesh(new THREE.CapsuleGeometry(.021,.052,3,7),gloveMat);
- thumbBase.position.set(0,-.015,-.018);thumb.add(thumbBase);
- const thumbJoint=new THREE.Group();thumbJoint.position.set(0,-.045,-.032);thumb.add(thumbJoint);
- const thumbTip=new THREE.Mesh(new THREE.CapsuleGeometry(.016,.045,3,7),gloveMat);
- thumbTip.position.set(0,-.018,-.012);thumbJoint.add(thumbTip);
- const seam=new THREE.Mesh(new THREE.BoxGeometry(.012,.012,.2),stitchMat);
- seam.position.set(side*.055,.015,.015);proceduralHand.add(seam);
- const handModelSlot=new THREE.Group();wrist.add(handModelSlot);
- armRigs.push({shoulder,elbow,wrist,side,fingers,thumb,thumbJoint,proceduralHand,handModelSlot,handModel:null,handFingerChains:[],handRest:new Map()});
-}
-let knifeSystem=null;
-const handLoader=new GLTFLoader();
-const handAssetUrls={
- // CC0 realistic static hand meshes: a natural relaxed left hand and a closed
- // right fist intended to wrap a first-person weapon grip.
- left:'https://cdn.mint.gg/owned-artifacts/e85a4d40e2d244d1f8915167eeb9f93569a5c91fbf9bd5c60131b89d312a9ea6',
- right:'https://cdn.mint.gg/owned-artifacts/caf8d045b2f57855c3dd97fda07361c9f15d6a1ad08b71c006f13b3989ace750'
-};
-// Mount the knife in camera space, not under a fragile wrist-bone hierarchy.
-// This keeps it inside the first-person frustum on desktop and iPad.
-knifeSystem=createKnifeSystem(hands,toast);
-const handFingerNames=[
- ['thumb-phalanx-proximal','thumb-phalanx-distal'],
- ['index-finger-phalanx-proximal','index-finger-phalanx-intermediate','index-finger-phalanx-distal'],
- ['middle-finger-phalanx-proximal','middle-finger-phalanx-intermediate','middle-finger-phalanx-distal'],
- ['ring-finger-phalanx-proximal','ring-finger-phalanx-intermediate','ring-finger-phalanx-distal'],
- ['pinky-finger-phalanx-proximal','pinky-finger-phalanx-intermediate','pinky-finger-phalanx-distal']
-];
-armRigs.forEach(arm=>{
- const handedness=arm.side<0?'left':'right';
- handLoader.load(handAssetUrls[handedness],gltf=>{
-  const model=gltf.scene;
-  // These are actual sculpted human-hand meshes, not WebXR joint proxies.
-  // Align their wrist end to the existing forearm wrist anchor using bounds,
-  // rather than assuming a particular skeleton or bone naming convention.
-  model.rotation.set(-Math.PI/2,0,0);
-  model.updateMatrixWorld(true);
-  let bounds=new THREE.Box3().setFromObject(model);
-  const size=bounds.getSize(new THREE.Vector3());
-  const longest=Math.max(size.x,size.y,size.z);
-  if(!Number.isFinite(longest)||longest<0.01){
-   console.warn('Human hand asset has invalid bounds; keeping fallback hand.');
-   return;
+ const scale=0.84/size.x;
+ viewmodel.scale.setScalar(scale);
+ viewmodel.updateMatrixWorld(true);
+ bounds=new THREE.Box3().setFromObject(viewmodel);
+ const center=bounds.getCenter(new THREE.Vector3());
+ viewmodel.position.set(-center.x,-0.48-bounds.min.y,-0.72-center.z);
+ viewmodel.traverse(node=>{
+  if(node.isSkinnedMesh||node.isMesh){
+   node.frustumCulled=false;node.castShadow=true;node.receiveShadow=true;
+   if(node.material){node.material.side=THREE.DoubleSide;node.material.needsUpdate=true}
   }
-  const scale=0.19/longest;
-  model.scale.setScalar(scale);
-  if(handedness==='left') model.scale.x=-scale;
-  model.updateMatrixWorld(true);
-  bounds=new THREE.Box3().setFromObject(model);
-  const center=bounds.getCenter(new THREE.Vector3());
-  // The wrist is the end opposite the fingertips after the Y-up to -Z
-  // conversion. Place that end at the wrist anchor.
-  const wristPoint=new THREE.Vector3(center.x,center.y,bounds.max.z);
-  model.position.set(-wristPoint.x,-wristPoint.y,-wristPoint.z);
-  model.traverse(node=>{
-   if(node.isMesh){
-    node.frustumCulled=false;
-    node.castShadow=true;
-    node.receiveShadow=true;
-    if(node.material){node.material.side=THREE.DoubleSide}
-   }
-  });
-  arm.handModelSlot.add(model);
-  arm.handModel=model;
-  // Static sculpted hand pose: do not run WebXR finger-bone animation on it.
-  arm.handFingerChains=[];
-  arm.proceduralHand.visible=false;
- },undefined,error=>{
-  console.warn('CC0 human hand asset failed to load; fallback hand remains visible.',error);
  });
-});
-applyOutfit(localStorage.getItem('mujin-outfit')||'field');
+ hands.add(viewmodel);
+ const bone=name=>viewmodel.getObjectByName(name);
+ const rightSocket=bone('socket.r');
+ if(!rightSocket){console.error('Rig missing right-hand weapon socket.');return}
+ viewmodelBones={
+  leftShoulder:bone('shoulder.l'),leftUpper:bone('bicep.l'),leftForearm:bone('forearm.l'),
+  rightShoulder:bone('shoulder.r'),rightUpper:bone('bicep.r'),rightForearm:bone('forearm.r')
+ };
+ viewmodelRest={};
+ for(const [key,value] of Object.entries(viewmodelBones))if(value)viewmodelRest[key]=value.quaternion.clone();
+ knifeSystem=createKnifeSystem(rightSocket,toast);
+ applyOutfit(localStorage.getItem('mujin-outfit')||'field');
+ console.info('Complete rigged first-person arms loaded',{width:size.x,height:size.y,depth:size.z,scale});
+},undefined,error=>console.error('First-person arms GLB failed to load.',error));
 $('characterSkin').value=localStorage.getItem('mujin-outfit')||'field';
 $('characterSkin').addEventListener('change',()=>applyOutfit($('characterSkin').value));
 
@@ -592,43 +519,26 @@ function update(dt){
  const bob=moving?Math.abs(Math.sin(movePhase*2))*(run?.035:.016):Math.sin(elapsed*1.5)*.009;
  const airborne=jumpY>.08;
  const climbingPose=climbTimer>0&&jumpY>.35;
- armRigs.forEach((arm,i)=>{
-  const sign=i===0?1:-1;
-  const counter=i===0?1:-1;
-  const raise=climbingPose?.78:airborne?.42:prone?-.16:crouch?.08:0;
-  const knifeGrip=knifeSystem.isEquipped()&&arm.side>0;
-  arm.shoulder.rotation.x=counter*swing+raise+Math.sin(elapsed*1.4)*.012;
-  arm.shoulder.rotation.y=sign*(moving?Math.sin(movePhase+.4)*.045:0);
-  arm.shoulder.rotation.z=sign*(.09+(run?.055:0)+(airborne?.08:0)+(climbingPose?.12:0));
-  arm.elbow.rotation.x=-.18+(run?.16:0)+(airborne?-.2:0)+(prone?.12:0)+(climbingPose?.48:0)+Math.max(0,cycle)*.08;
-  arm.elbow.rotation.z=-sign*.035;
-  arm.wrist.rotation.x=-.08+(moving?Math.cos(movePhase)*.045:0)+(airborne?-.12:0)+(climbingPose?-.32:0);
-  const curl=climbingPose?.78:knifeGrip?.36:prone?.2:crouch?.13:airborne?.08:moving?.045:.11;
-  arm.fingers.forEach((finger,index)=>{
-   finger.root.rotation.x=finger.rest+curl*(.82+index*.055);
-   finger.joints[0].rotation.x=curl*.72;
-   finger.joints[1].rotation.x=curl*.48;
-  });
-  arm.thumb.rotation.x=-.35+(climbingPose?-.28:0)+(prone?.08:0);
-  arm.thumb.rotation.z=sign*-.72+(climbingPose?sign*.28:0);
-  arm.thumbJoint.rotation.x=climbingPose?-.35:-.08;
-  const fingerFlex=climbingPose?.42:knifeGrip?.28:prone?.13:crouch?.09:airborne?.06:moving?.035:.055;
-  arm.handFingerChains.forEach((chain,index)=>{
-   chain.forEach((bone,j)=>{
-    const rest=arm.handRest.get(bone);
-    if(!rest)return;
-    bone.quaternion.copy(rest);
-    const weight=index===0?-.62:1;
-    bone.rotateX(fingerFlex*weight*(j===0?1:j===1?.72:.46));
-   });
-  });
- });
+ if(viewmodelBones&&viewmodelRest){
+  const axisX=new THREE.Vector3(1,0,0),axisZ=new THREE.Vector3(0,0,1);
+  const rotate=(key,amount,axis=axisX)=>{
+   const bone=viewmodelBones[key],rest=viewmodelRest[key];
+   if(bone&&rest)bone.quaternion.copy(rest).multiply(new THREE.Quaternion().setFromAxisAngle(axis,amount));
+  };
+  const raise=climbingPose?.30:airborne?.18:prone?-.10:crouch?.06:0;
+  rotate('leftShoulder',-swing*.10+raise*.30,axisX);
+  rotate('rightShoulder',swing*.10+raise*.30,axisX);
+  rotate('leftUpper',swing*.12,axisZ);
+  rotate('rightUpper',-swing*.12,axisZ);
+  rotate('leftForearm',Math.cos(movePhase)*.025,axisX);
+  rotate('rightForearm',Math.cos(movePhase+.4)*.025,axisX);
+ }
  // Raise the first-person arms into the lower camera frustum; the previous
  // wrist anchor sat below the visible screen edge at the normal camera FOV.
 hands.position.y=.32+stanceY*.3+bob+(climbingPose?.025:0);
  hands.position.x=moving?Math.sin(movePhase)*.014:0;
  hands.rotation.z=moving?Math.sin(movePhase)*.014:Math.sin(elapsed)*.003;
- knifeSystem.update(dt,{moving,run,airborne,climbing:climbingPose});
+ knifeSystem?.update(dt,{moving,run,airborne,climbing:climbingPose});
  updateStamina();
  elapsed+=dt;
  const left=Math.max(0,900-elapsed);

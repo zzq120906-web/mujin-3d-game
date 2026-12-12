@@ -16,8 +16,8 @@ export function createKnifeSystem(rightWrist, notify = () => {}) {
   mount.add(modelPivot);
 
   // Seat the grip deeper into the palm; the blade projects forward from the fist.
-  const basePosition = new THREE.Vector3(0.34, -0.20, -0.43);
-  const baseRotation = new THREE.Euler(-0.02, -0.02, -0.06);
+  const basePosition = new THREE.Vector3(0, 0, 0);
+  const baseRotation = new THREE.Euler(0, 0, 0);
 
   let equipped = true;
   let attackRemaining = 0;
@@ -122,54 +122,7 @@ export function createKnifeSystem(rightWrist, notify = () => {}) {
 
   let localModel = addLocalKnife();
 
-  const loader = new GLTFLoader();
-  loader.load(
-    KNIFE_MODEL_URL,
-    (gltf) => {
-      const model = gltf.scene;
-      model.updateMatrixWorld(true);
-
-      const bounds = new THREE.Box3().setFromObject(model);
-      const size = bounds.getSize(new THREE.Vector3());
-      const center = bounds.getCenter(new THREE.Vector3());
-      const longestAxis = Math.max(size.x, size.y, size.z);
-
-      if (!Number.isFinite(longestAxis) || longestAxis <= 0 || bounds.isEmpty()) {
-        console.warn('CC0 knife model has invalid bounds; keeping local model.');
-        return;
-      }
-
-      // Important: apply the same scale to the center offset. An unscaled center
-      // translation can move a 1.9 m source model far outside the first-person view.
-      const scale = 0.292 / longestAxis;
-      model.scale.setScalar(scale);
-      model.rotation.x = -Math.PI / 2;
-      model.position.copy(center)
-        .multiplyScalar(scale)
-        .applyQuaternion(model.quaternion)
-        .negate();
-      model.position.z += 0.006;
-      model.name = 'CC0_Fixed_Blade_Survival_Knife';
-
-      model.traverse((node) => {
-        if (node.isMesh) {
-          node.castShadow = true;
-          node.receiveShadow = true;
-          node.frustumCulled = false;
-          if (node.material) node.material.side = THREE.DoubleSide;
-        }
-      });
-
-      modelPivot.remove(localModel);
-      localModel = null;
-      modelPivot.add(model);
-      notify('已加载 CC0 刀具模型');
-    },
-    undefined,
-    (error) => {
-      console.warn('CC0 knife model could not be loaded; local knife mesh remains active.', error);
-    }
-  );
+  // The local knife mesh stays on the rig's authored right-hand weapon socket.
 
   function attack() {
     if (!equipped || attackCooldown > 0) return;
