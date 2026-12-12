@@ -267,6 +267,7 @@ for(const side of [-1,1]){
  const handModelSlot=new THREE.Group();wrist.add(handModelSlot);
  armRigs.push({shoulder,elbow,wrist,side,fingers,thumb,thumbJoint,proceduralHand,handModelSlot,handModel:null,handFingerChains:[],handRest:new Map()});
 }
+let knifeSystem=null;
 const handLoader=new GLTFLoader();
 const handAssetUrls={
  left:new URL('../assets/hands/left.glb',import.meta.url).href,
@@ -303,7 +304,6 @@ $('characterSkin').value=localStorage.getItem('mujin-outfit')||'field';
 $('characterSkin').addEventListener('change',()=>applyOutfit($('characterSkin').value));
 
 let yaw=0,pitch=0,started=false,locked=false,paused=false,elapsed=0,movePhase=0,stamina=100,jumpY=0,jumpV=0,stanceY=0,climbTimer=0,toastTimer;
-let knifeSystem=null;
 const keys={},touch={x:0,y:0,prone:false,crouch:false,jump:false};
 const clock=new THREE.Clock();
 function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,1600)}
