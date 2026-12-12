@@ -84,3 +84,52 @@ header{background:linear-gradient(#101512e8,transparent);text-shadow:0 2px 5px #
  #objective span{display:none}
  #objective{min-width:95px}
 }
+
+
+/* Expanded touch HUD: contextual actions, utility rail and modal panels. */
+#utility-actions{
+ position:absolute;right:13px;top:calc(env(safe-area-inset-top) + 116px);
+ display:grid;grid-template-columns:repeat(2,54px);gap:7px;
+ pointer-events:none;
+}
+#utility-actions button{
+ width:54px;height:46px;padding:4px 2px;pointer-events:auto;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+ border:1px solid #ffffff9e;border-radius:4px;
+ background:linear-gradient(145deg,#39413bdc,#171b19e8);
+ box-shadow:0 4px 14px #0006,inset 0 1px 0 #ffffff28;
+ backdrop-filter:blur(6px);touch-action:none;user-select:none;-webkit-user-select:none;
+}
+#utility-actions button b{font-size:10px;letter-spacing:.3px}
+#utility-actions button span{font-size:10px;color:#e3e7df}
+#utility-actions button:active,#utility-actions button.active{background:#667568ed}
+#actions .action-main{width:72px;height:72px;font-size:13px;line-height:1.25}
+#actions .action-small{font-size:13px}
+#stick-zone.editing{outline:2px dashed #fff;outline-offset:3px;border-radius:50%}
+#actions button.editing,#utility-actions button.editing{outline:2px dashed #fff;box-shadow:0 0 0 4px #2227}
+#gamePanel{
+ pointer-events:auto;position:absolute;inset:0;z-index:7;
+ display:grid;place-items:center;padding:20px;
+ background:#080b09b8;backdrop-filter:blur(5px);
+}
+.game-panel-card{
+ position:relative;width:min(420px,100%);padding:28px 24px 22px;
+ background:linear-gradient(145deg,#2c332e,#171b19);
+ border:1px solid #ffffff66;box-shadow:0 14px 50px #0009;
+}
+.game-panel-card h2{margin:0 0 14px;font-size:20px;letter-spacing:1px}
+.game-panel-card p{margin:0;color:#d0d5cd;font-size:13px;line-height:1.8}
+#resumeGame{margin-top:22px;padding:10px 18px;border:1px solid #f1f3ed;background:#d9ded5;color:#202420;font-size:12px}
+#desktop-hint{max-width:92vw;white-space:normal;text-align:center;line-height:1.6}
+@media(pointer:coarse),(max-width:900px){
+ #utility-actions{right:10px;top:calc(env(safe-area-inset-top) + 113px);grid-template-columns:repeat(2,50px);gap:6px}
+ #utility-actions button{width:50px;height:43px}
+ #utility-actions button b{font-size:9px}
+ #utility-actions button span{font-size:9px}
+ #actions{right:3%;bottom:5%;transform:scale(.96);transform-origin:bottom right}
+}
+@media(max-height:520px) and (pointer:coarse){
+ #utility-actions{top:auto;right:10px;bottom:calc(3% + 152px);grid-template-columns:repeat(4,46px);gap:5px}
+ #utility-actions button{width:46px;height:38px}
+ #actions{transform:scale(.76);bottom:2%}
+}
