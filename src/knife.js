@@ -16,7 +16,7 @@ export function createKnifeSystem(rightWrist, notify = () => {}) {
   mount.add(modelPivot);
 
   // Seat the grip deeper into the palm; the blade projects forward from the fist.
-  const basePosition = new THREE.Vector3(0.032, -0.012, -0.065);
+  const basePosition = new THREE.Vector3(0.34, -0.20, -0.43);
   const baseRotation = new THREE.Euler(-0.02, -0.02, -0.06);
 
   let equipped = true;
