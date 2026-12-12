@@ -618,7 +618,9 @@ function update(dt){
    });
   });
  });
- hands.position.y=.14+stanceY*.3+bob+(climbingPose?.025:0);
+ // Raise the first-person arms into the lower camera frustum; the previous
+ // wrist anchor sat below the visible screen edge at the normal camera FOV.
+hands.position.y=.32+stanceY*.3+bob+(climbingPose?.025:0);
  hands.position.x=moving?Math.sin(movePhase)*.014:0;
  hands.rotation.z=moving?Math.sin(movePhase)*.014:Math.sin(elapsed)*.003;
  knifeSystem.update(dt,{moving,run,airborne,climbing:climbingPose});
