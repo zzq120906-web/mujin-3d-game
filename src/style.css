@@ -133,3 +133,22 @@ header{background:linear-gradient(#101512e8,transparent);text-shadow:0 2px 5px #
  #utility-actions button{width:46px;height:38px}
  #actions{transform:scale(.76);bottom:2%}
 }
+
+/* Let HUD controls remain reachable while the editor card is open. */
+#settings{
+ pointer-events:none;background:transparent;backdrop-filter:none;
+ align-items:start;padding:calc(env(safe-area-inset-top) + 10px) 12px 0;
+}
+#settings .settings-card{
+ pointer-events:auto;width:min(380px,88vw);max-height:46vh;
+ padding:18px 20px 16px;box-shadow:0 10px 34px #000b;
+}
+#settings .settings-card h2{font-size:17px;margin-bottom:8px}
+#settings .settings-card p{margin:0 0 7px}
+#settings .settings-card label{margin:10px 0}
+#settings .settings-card input{margin-top:7px}
+@media(max-height:520px) and (pointer:coarse){
+ #settings{padding-top:6px}
+ #settings .settings-card{width:min(420px,70vw);max-height:72vh;padding:12px 15px}
+ #settings .settings-card label{margin:6px 0}
+}
