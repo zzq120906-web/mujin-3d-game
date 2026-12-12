@@ -351,7 +351,7 @@ function update(dt){
  }
  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-394,394);
  camera.position.z=THREE.MathUtils.clamp(camera.position.z,-294,294);
- const jumpPressed=!!(keys.Space||touch.jump),vaultPressed=!!touch.vault;
+ const jumpPressed=!!(keys.Space||touch.jump),vaultPressed=!!(touch.vault||keys.KeyE);
  if(jumpPressed&&!lastJump&&jumpY===0&&!prone){jumpV=5.4}
  if(vaultPressed&&!lastVault&&jumpY===0&&!prone){
   if(lowObstacleAhead())jumpV=7.1;
