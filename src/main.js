@@ -239,9 +239,9 @@ viewmodelLoader.load(new URL('../assets/arms/wrad-arms.glb',import.meta.url).hre
  viewmodel.position.set(-center.x,-0.30-bounds.min.y,-0.48-center.z);
  viewmodel.traverse(node=>{
   if(node.isSkinnedMesh||node.isMesh){
-   node.frustumCulled=false;node.castShadow=true;node.receiveShadow=true;node.renderOrder=999;
+   node.frustumCulled=false;node.castShadow=true;node.receiveShadow=true;
    const mats=Array.isArray(node.material)?node.material:[node.material];
-   for(const material of mats){if(material){material.side=THREE.DoubleSide;material.depthTest=false;material.depthWrite=false;material.needsUpdate=true}}
+   for(const material of mats){if(material){material.side=THREE.DoubleSide;material.depthTest=true;material.depthWrite=true;material.needsUpdate=true}}
   }
  });
  hands.add(viewmodel);
