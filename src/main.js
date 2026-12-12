@@ -236,7 +236,7 @@ viewmodelLoader.load(new URL('../assets/arms/wrad-arms.glb',import.meta.url).hre
  bounds=new THREE.Box3().setFromObject(viewmodel);
  const center=bounds.getCenter(new THREE.Vector3());
  // Keep the viewpoint at eye height; place the complete arm model lower and nearer the camera so it cannot sit in front of the player's sightline.
- viewmodel.position.set(-center.x,-0.78-bounds.min.y,-0.48-center.z);
+ viewmodel.position.set(-center.x,-0.30-bounds.min.y,-0.48-center.z);
  viewmodel.traverse(node=>{
   if(node.isSkinnedMesh||node.isMesh){
    node.frustumCulled=false;node.castShadow=true;node.receiveShadow=true;
