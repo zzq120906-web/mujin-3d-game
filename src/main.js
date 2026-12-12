@@ -422,6 +422,8 @@ function update(dt){
  stanceY=THREE.MathUtils.damp(stanceY,targetStance,12,dt);
  camera.position.y=1.68+stanceY+jumpY;
  camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+ const heading=((THREE.MathUtils.radToDeg(yaw)%360)+360)%360;
+ if($('heading'))$('heading').textContent=String(Math.round(heading)).padStart(3,'0')+'°';
  movePhase+=dt*(run?13:moving?7:2);
  const cycle=moving?Math.sin(movePhase):0;
  const swing=moving?cycle*(run?.48:.27):Math.sin(elapsed*1.6)*.018;
