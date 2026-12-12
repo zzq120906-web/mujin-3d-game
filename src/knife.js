@@ -200,6 +200,11 @@ export function createKnifeSystem(rightWrist, notify = () => {}) {
     inspect,
     toggleEquip,
     update,
-    isEquipped: () => equipped
+    isEquipped: () => equipped,
+    getAnimationState: () => ({
+      attack: attackRemaining > 0 ? 1 - attackRemaining / 0.42 : 0,
+      inspect: inspectRemaining > 0 ? 1 - inspectRemaining / 1.12 : 0,
+      equipped
+    })
   };
 }
