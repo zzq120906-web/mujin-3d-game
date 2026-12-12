@@ -213,10 +213,24 @@ function applyOutfit(name){
  localStorage.setItem('mujin-outfit',name in outfitPresets?name:'field');
 }
 function makeFinger(parent,x,y,z,len=.105,angle=0){
- const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.018,len*.45,3,7),gloveMat);
- finger.position.set(x,y,z);finger.rotation.x=angle;finger.castShadow=true;parent.add(finger);
- const knuckle=new THREE.Mesh(new THREE.SphereGeometry(.021,7,6),gloveHighlight);
- knuckle.position.set(x,y+.012,z-.025);parent.add(knuckle);
+ const root=new THREE.Group();
+ root.position.set(x,y,z);root.rotation.x=angle;parent.add(root);
+ const joints=[];
+ let segmentRoot=root;
+ const segmentLength=len/3;
+ const radii=[.018,.015,.012];
+ for(let i=0;i<3;i++){
+  const segment=new THREE.Mesh(new THREE.CapsuleGeometry(radii[i],segmentLength*.52,3,7),gloveMat);
+  segment.position.set(0,-segmentLength*.48,0);
+  segment.castShadow=true;segmentRoot.add(segment);
+  const knuckle=new THREE.Mesh(new THREE.SphereGeometry(radii[i]*1.05,7,6),gloveHighlight);
+  knuckle.position.set(0,-segmentLength*.04,0);segmentRoot.add(knuckle);
+  if(i<2){
+   const joint=new THREE.Group();joint.position.y=-segmentLength;segmentRoot.add(joint);
+   joints.push(joint);segmentRoot=joint;
+  }
+ }
+ return {root,joints,rest:angle};
 }
 const armRigs=[];
 for(const side of [-1,1]){
@@ -237,27 +251,57 @@ for(const side of [-1,1]){
  palm.position.set(0,-.045,-.065);palm.rotation.x=-.12;palm.castShadow=true;wrist.add(palm);
  const backplate=new THREE.Mesh(new THREE.BoxGeometry(.105,.018,.105),gloveHighlight);
  backplate.position.set(0,.012,-.07);wrist.add(backplate);
- for(let f=0;f<4;f++)makeFinger(wrist,(f-1.5)*.032,-.075,-.16,.105,-.12);
- const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.021,.075,3,7),gloveMat);
- thumb.position.set(side*.095,-.055,-.075);thumb.rotation.z=side*-.72;thumb.rotation.x=-.35;wrist.add(thumb);
+ const fingers=[];
+ for(let f=0;f<4;f++)fingers.push(makeFinger(wrist,(f-1.5)*.032,-.075,-.16,.105,-.12));
+ const thumb=new THREE.Group();thumb.position.set(side*.095,-.055,-.075);thumb.rotation.z=side*-.72;thumb.rotation.x=-.35;wrist.add(thumb);
+ const thumbBase=new THREE.Mesh(new THREE.CapsuleGeometry(.021,.052,3,7),gloveMat);
+ thumbBase.position.set(0,-.015,-.018);thumb.add(thumbBase);
+ const thumbJoint=new THREE.Group();thumbJoint.position.set(0,-.045,-.032);thumb.add(thumbJoint);
+ const thumbTip=new THREE.Mesh(new THREE.CapsuleGeometry(.016,.045,3,7),gloveMat);
+ thumbTip.position.set(0,-.018,-.012);thumbJoint.add(thumbTip);
  const seam=new THREE.Mesh(new THREE.BoxGeometry(.012,.012,.2),stitchMat);
  seam.position.set(side*.055,.015,.015);wrist.add(seam);
- armRigs.push({shoulder,elbow,wrist,side});
+ armRigs.push({shoulder,elbow,wrist,side,fingers,thumb,thumbJoint});
 }
 applyOutfit(localStorage.getItem('mujin-outfit')||'field');
 $('characterSkin').value=localStorage.getItem('mujin-outfit')||'field';
 $('characterSkin').addEventListener('change',()=>applyOutfit($('characterSkin').value));
 
-let yaw=0,pitch=0,started=false,locked=false,elapsed=0,movePhase=0,stamina=100,jumpY=0,jumpV=0,stanceY=0,toastTimer;
-const keys={},touch={x:0,y:0,prone:false,crouch:false,jump:false,vault:false};
+let yaw=0,pitch=0,started=false,locked=false,paused=false,elapsed=0,movePhase=0,stamina=100,jumpY=0,jumpV=0,stanceY=0,climbTimer=0,toastTimer;
+const keys={},touch={x:0,y:0,prone:false,crouch:false,jump:false};
 const clock=new THREE.Clock();
 function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,1600)}
 function updateStamina(){$('staminaText').textContent=Math.round(stamina);$('staminaFill').style.width=stamina+'%'}
+function openGamePanel(type){
+ const panels={
+  inventory:{title:'背包',body:'背包界面入口已建立。物品栏、容量、整理和物品详情将在物品系统接入后启用。'},
+  map:{title:'地图',body:'当前区域：废弃村庄训练区。完整地图、标记和撤离点导航尚未接入。'},
+  pause:{title:'已暂停',body:'训练已暂停。返回游戏即可继续当前动作和计时。'}
+ };
+ const data=panels[type]||panels.pause;
+ $('gamePanelTitle').textContent=data.title;$('gamePanelBody').textContent=data.body;
+ $('gamePanel').classList.remove('hidden');paused=true;
+}
+function closeGamePanel(){$('gamePanel').classList.add('hidden');paused=false}
+function performUtilityAction(action){
+ if(action==='interact'){toast('附近暂无可交互设施');return}
+ if(action==='inventory'||action==='map'||action==='pause')openGamePanel(action);
+}
+$('closeGamePanel').addEventListener('click',closeGamePanel);
+$('resumeGame').addEventListener('click',closeGamePanel);
 function start(){started=true;$('start-screen').classList.add('hidden');if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();toast('第一人称训练开始')}
 $('startButton').addEventListener('click',start);
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0022,-1.25,1.25)});
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()});
+document.addEventListener('keydown',e=>{
+ keys[e.code]=true;
+ if(['Space','ArrowUp','ArrowDown','Tab','Escape'].includes(e.code))e.preventDefault();
+ if(e.repeat)return;
+ if(e.code==='KeyF')performUtilityAction('interact');
+ if(e.code==='Tab')performUtilityAction('inventory');
+ if(e.code==='KeyM')performUtilityAction('map');
+ if(e.code==='Escape')performUtilityAction('pause');
+});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 
 // Right-side touch look. The movement stick and action controls retain independent pointer IDs.
@@ -280,7 +324,7 @@ renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.ad
 // Analog mobile stick: a short forward push walks; a deep forward push sprints.
 const zone=$('stick-zone'),knob=$('stick-knob');let stickId=null,stickCenter={x:0,y:0};
 zone.addEventListener('pointerdown',e=>{
- if(editing)return;
+ if(editing){beginButtonDrag(e,zone);return}
  stickId=e.pointerId;
  const r=$('stick-base').getBoundingClientRect();
  stickCenter={x:r.left+r.width/2,y:r.top+r.height/2};
@@ -293,43 +337,58 @@ function moveStick(e){
  knob.style.transform='translate('+dx*k+'px,'+dy*k+'px)';
 }
 function releaseStick(e){if(e.pointerId!==stickId)return;stickId=null;touch.x=touch.y=0;knob.style.transform='translate(0,0)'}
-zone.addEventListener('pointerup',releaseStick);zone.addEventListener('pointercancel',releaseStick);
+zone.addEventListener('pointerup',e=>{if(editing){endButtonDrag(e,zone);return}releaseStick(e)});
+zone.addEventListener('pointercancel',e=>{if(editing){endButtonDrag(e,zone);return}releaseStick(e)});
 
-// Action controls are hold-based; vault only clears a low obstacle when one is actually in front.
-document.querySelectorAll('#actions button').forEach(btn=>{
+// Movement states are held; contextual controls are one-tap actions.
+document.querySelectorAll('#actions button,#utility-actions button').forEach(btn=>{
  const action=btn.dataset.action;
+ const held=['prone','crouch','jump'].includes(action);
  btn.addEventListener('pointerdown',e=>{
   if(editing){beginButtonDrag(e,btn);return}
-  e.preventDefault();btn.setPointerCapture(e.pointerId);touch[action]=true;btn.classList.add('active');
+  e.preventDefault();btn.setPointerCapture(e.pointerId);
+  if(held){touch[action]=true;btn.classList.add('active')}
+  else performUtilityAction(action);
  });
- const off=()=>{touch[action]=false;btn.classList.remove('active')};
+ const off=()=>{if(held)touch[action]=false;btn.classList.remove('active')};
  btn.addEventListener('pointerup',e=>{if(editing){endButtonDrag(e,btn);return}off()});
  btn.addEventListener('pointercancel',off);btn.addEventListener('lostpointercapture',off);
 });
 
 // Editable mobile key layout: changes remain drafts until Save is pressed.
 let editing=false,dirty=false,drag=null;
-const actionButtons=[...document.querySelectorAll('#actions button')];
+const actionButtons=[...document.querySelectorAll('#actions button,#utility-actions button'),zone];
+const controlKey=b=>b===zone?'stick':b.dataset.action;
 function readLayout(){try{return JSON.parse(localStorage.getItem('mujin-layout')||'{}')}catch{return {}}}
 function applySavedLayout(){
  const layout=readLayout();
  for(const b of actionButtons){
   b.style.position='';b.style.left='';b.style.top='';b.style.right='';b.style.bottom='';
-  const p=layout[b.dataset.action];
+  const p=layout[controlKey(b)];
   if(p){b.style.left=p.left;b.style.top=p.top;b.style.right='auto';b.style.bottom='auto';b.style.position='fixed'}
  }
- const size=Number(localStorage.getItem('mujin-size')||64),opacity=Number(localStorage.getItem('mujin-opacity')||78);
- actionButtons.forEach(b=>{b.style.width=size+'px';b.style.height=size+'px';b.style.opacity=opacity/100});
+ const size=Number(localStorage.getItem('mujin-size')||64),opacity=Number(localStorage.getItem('mujin-opacity')||78),stickSize=Number(localStorage.getItem('mujin-stick-size')||154);
+ actionButtons.forEach(b=>{
+  if(b===zone){b.style.width=stickSize+'px';b.style.height=stickSize+'px'}
+  else{b.style.width=size+'px';b.style.height=size+'px'}
+  b.style.opacity=opacity/100;
+ });
 }
 let draft={};
 function beginEdit(){
  editing=true;dirty=false;
- draft={layout:readLayout(),size:Number(localStorage.getItem('mujin-size')||64),opacity:Number(localStorage.getItem('mujin-opacity')||78)};
- $('settings').classList.remove('hidden');$('editorHint').textContent='拖动按钮调整位置；调整完成后点击保存';
- $('buttonSize').value=draft.size;$('opacity').value=draft.opacity;
+ draft={layout:readLayout(),size:Number(localStorage.getItem('mujin-size')||64),opacity:Number(localStorage.getItem('mujin-opacity')||78),stickSize:Number(localStorage.getItem('mujin-stick-size')||154)};
+ $('settings').classList.remove('hidden');$('editorHint').textContent='拖动摇杆或按钮调整位置；改完点击保存';
+ $('buttonSize').value=draft.size;$('opacity').value=draft.opacity;$('stickSize').value=draft.stickSize;
  actionButtons.forEach(b=>b.classList.add('editing'));
 }
-function previewDraft(){actionButtons.forEach(b=>{b.style.width=draft.size+'px';b.style.height=draft.size+'px';b.style.opacity=draft.opacity/100});dirty=true}
+function previewDraft(){
+ actionButtons.forEach(b=>{
+  if(b===zone){b.style.width=draft.stickSize+'px';b.style.height=draft.stickSize+'px'}
+  else{b.style.width=draft.size+'px';b.style.height=draft.size+'px'}
+  b.style.opacity=draft.opacity/100;
+ });dirty=true;
+}
 function beginButtonDrag(e,btn){drag={btn,id:e.pointerId,x:e.clientX,y:e.clientY,left:btn.getBoundingClientRect().left,top:btn.getBoundingClientRect().top};btn.setPointerCapture(e.pointerId)}
 function endButtonDrag(e,btn){if(drag&&drag.btn===btn&&drag.id===e.pointerId)drag=null}
 document.addEventListener('pointermove',e=>{
@@ -345,6 +404,7 @@ document.addEventListener('pointermove',e=>{
 });
 $('buttonSize').addEventListener('input',()=>{draft.size=Number($('buttonSize').value);previewDraft()});
 $('opacity').addEventListener('input',()=>{draft.opacity=Number($('opacity').value);previewDraft()});
+$('stickSize').addEventListener('input',()=>{draft.stickSize=Number($('stickSize').value);previewDraft()});
 $('sensitivity').value=localStorage.getItem('mujin-sens')||100;
 $('sensitivity').addEventListener('input',()=>localStorage.setItem('mujin-sens',$('sensitivity').value));
 $('gear').addEventListener('click',beginEdit);
@@ -352,6 +412,7 @@ $('saveKeys').addEventListener('click',()=>{
  localStorage.setItem('mujin-layout',JSON.stringify(draft.layout));
  localStorage.setItem('mujin-size',String(draft.size));
  localStorage.setItem('mujin-opacity',String(draft.opacity));
+ localStorage.setItem('mujin-stick-size',String(draft.stickSize));
  applySavedLayout();
  dirty=false;editing=false;$('settings').classList.add('hidden');
  actionButtons.forEach(b=>b.classList.remove('editing'));toast('新键位已保存');
@@ -366,8 +427,8 @@ function closeEditor(discard){
  if(discard)toast('未保存的键位修改已放弃');
 }
 $('resetKeys').addEventListener('click',()=>{
- draft.layout={};draft.size=64;draft.opacity=78;
- $('buttonSize').value=64;$('opacity').value=78;
+ draft.layout={};draft.size=64;draft.opacity=78;draft.stickSize=154;
+ $('buttonSize').value=64;$('opacity').value=78;$('stickSize').value=154;
  actionButtons.forEach(b=>{b.style.position='';b.style.left='';b.style.top='';b.style.right='';b.style.bottom=''});
  previewDraft();
 });
@@ -382,13 +443,13 @@ function isBlocked(x,z){
 }
 function lowObstacleAhead(){
  const fx=-Math.sin(yaw),fz=-Math.cos(yaw);
- const px=camera.position.x+fx*1.05,pz=camera.position.z+fz*1.05;
- return solid.some(c=>c.low&&Math.abs(px-c.x)<c.w/2+.55&&Math.abs(pz-c.z)<c.d/2+.55);
+ const px=camera.position.x+fx*.72,pz=camera.position.z+fz*.72;
+ return solid.some(c=>c.low&&c.h<=1.05&&Math.abs(px-c.x)<c.w/2+.68&&Math.abs(pz-c.z)<c.d/2+.68);
 }
-let lastJump=false,lastVault=false;
+let lastJump=false;
 let modeText='待机';
 function update(dt){
- if(!started)return;
+ if(!started||paused)return;
  const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+touch.y;
  const s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+touch.x;
  const mag=Math.min(1,Math.hypot(f,s));
@@ -396,28 +457,46 @@ function update(dt){
  const keyboardRun=!!(keys.ShiftLeft||keys.ShiftRight);
  const wantsRun=(touch.y>=.58||keyboardRun)&&f>.05&&!prone&&!crouch&&stamina>0;
  const run=wantsRun&&moving;
- const speed=prone?.55:crouch?1.05:run?5.4:moving?2.0:0;
- if(run)stamina=Math.max(0,stamina-4*dt);else if(!moving)stamina=Math.min(100,stamina+5*dt);
- updateStamina();
+ const speed=prone?.5:crouch?.95:run?5.4:moving?2.0:0;
+ if(run)stamina=Math.max(0,stamina-4*dt);
+ else if(!moving)stamina=Math.min(100,stamina+5*dt);
+
+ const jumpPressed=!!(keys.Space||touch.jump);
+ if(jumpPressed&&!lastJump&&jumpY===0&&!prone){
+  if(stamina<5)toast('体力不足，无法跳跃');
+  else{
+   stamina=Math.max(0,stamina-5);
+   if(lowObstacleAhead()){
+    jumpV=6.6;climbTimer=.68;toast('攀爬');
+   }else{
+    jumpV=5.4;climbTimer=0;toast('跳跃');
+   }
+  }
+ }
+ lastJump=jumpPressed;
+ jumpV-=14*dt;
+ jumpY=Math.max(0,jumpY+jumpV*dt);
+ if(jumpY===0){jumpV=0;climbTimer=0}
+
  const dir=new THREE.Vector3(s,0,-f);
  if(dir.lengthSq()>1)dir.normalize();
  dir.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
- const nx=camera.position.x+dir.x*speed*dt,nz=camera.position.z+dir.z*speed*dt;
+ const step=dir.multiplyScalar(speed*dt);
+ const climbing=climbTimer>0&&jumpY>.78;
+ if(climbing){
+  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  step.addScaledVector(forward,3.05*dt);
+ }
+ const nx=camera.position.x+step.x,nz=camera.position.z+step.z;
  if(!isBlocked(nx,nz)){camera.position.x=nx;camera.position.z=nz}
  else{
   if(!isBlocked(nx,camera.position.z))camera.position.x=nx;
   if(!isBlocked(camera.position.x,nz))camera.position.z=nz;
  }
+ if(climbTimer>0)climbTimer=Math.max(0,climbTimer-dt);
  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-394,394);
  camera.position.z=THREE.MathUtils.clamp(camera.position.z,-294,294);
- const jumpPressed=!!(keys.Space||touch.jump),vaultPressed=!!(touch.vault||keys.KeyE);
- if(jumpPressed&&!lastJump&&jumpY===0&&!prone){jumpV=5.4}
- if(vaultPressed&&!lastVault&&jumpY===0&&!prone){
-  if(lowObstacleAhead())jumpV=7.1;
-  else toast('前方没有可翻越的低障碍');
- }
- lastJump=jumpPressed;lastVault=vaultPressed;
- jumpV-=14*dt;jumpY=Math.max(0,jumpY+jumpV*dt);if(jumpY===0)jumpV=0;
+
  const targetStance=prone?-.92:crouch?-.46:0;
  stanceY=THREE.MathUtils.damp(stanceY,targetStance,12,dt);
  camera.position.y=1.68+stanceY+jumpY;
@@ -429,24 +508,35 @@ function update(dt){
  const swing=moving?cycle*(run?.48:.27):Math.sin(elapsed*1.6)*.018;
  const bob=moving?Math.abs(Math.sin(movePhase*2))*(run?.035:.016):Math.sin(elapsed*1.5)*.009;
  const airborne=jumpY>.08;
+ const climbingPose=climbTimer>0&&jumpY>.35;
  armRigs.forEach((arm,i)=>{
   const sign=i===0?1:-1;
   const counter=i===0?1:-1;
-  const raise=airborne?.42:prone?-.16:crouch?.08:0;
+  const raise=climbingPose?.78:airborne?.42:prone?-.16:crouch?.08:0;
   arm.shoulder.rotation.x=counter*swing+raise+Math.sin(elapsed*1.4)*.012;
   arm.shoulder.rotation.y=sign*(moving?Math.sin(movePhase+.4)*.045:0);
-  arm.shoulder.rotation.z=sign*(.09+(run?.055:0)+(airborne?.08:0));
-  arm.elbow.rotation.x=-.18+(run?.16:0)+(airborne?-.2:0)+(prone?.12:0)+Math.max(0,cycle)*.08;
+  arm.shoulder.rotation.z=sign*(.09+(run?.055:0)+(airborne?.08:0)+(climbingPose?.12:0));
+  arm.elbow.rotation.x=-.18+(run?.16:0)+(airborne?-.2:0)+(prone?.12:0)+(climbingPose?.48:0)+Math.max(0,cycle)*.08;
   arm.elbow.rotation.z=-sign*.035;
-  arm.wrist.rotation.x=-.08+(moving?Math.cos(movePhase)*.045:0)+(airborne?-.12:0);
+  arm.wrist.rotation.x=-.08+(moving?Math.cos(movePhase)*.045:0)+(airborne?-.12:0)+(climbingPose?-.32:0);
+  const curl=climbingPose?.78:prone?.2:crouch?.13:airborne?.08:moving?.045:.11;
+  arm.fingers.forEach((finger,index)=>{
+   finger.root.rotation.x=finger.rest+curl*(.82+index*.055);
+   finger.joints[0].rotation.x=curl*.72;
+   finger.joints[1].rotation.x=curl*.48;
+  });
+  arm.thumb.rotation.x=-.35+(climbingPose?-.28:0)+(prone?.08:0);
+  arm.thumb.rotation.z=sign*-.72+(climbingPose?sign*.28:0);
+  arm.thumbJoint.rotation.x=climbingPose?-.35:-.08;
  });
- hands.position.y=stanceY*.3+bob;
+ hands.position.y=stanceY*.3+bob+(climbingPose?.025:0);
  hands.position.x=moving?Math.sin(movePhase)*.014:0;
  hands.rotation.z=moving?Math.sin(movePhase)*.014:Math.sin(elapsed)*.003;
+ updateStamina();
  elapsed+=dt;
  const left=Math.max(0,900-elapsed);
  $('clock').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(Math.floor(left%60)).padStart(2,'0');
- modeText=prone?'趴姿':crouch?'蹲姿':run?'跑步':moving?'走路':'待机';
+ modeText=climbingPose?'攀爬':airborne?'跳跃':prone?'趴姿':crouch?'蹲姿':run?'跑步':moving?'走路':'待机';
  if($('movementMode'))$('movementMode').textContent=modeText;
 }
 function animate(){
