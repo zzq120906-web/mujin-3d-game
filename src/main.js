@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './style.css';
+import { createKnifeSystem } from './knife.js';
 
 const app=document.querySelector('#app'),loading=document.querySelector('#loading'),hud=document.querySelector('#hud');
 const $=id=>document.getElementById(id);
@@ -271,6 +272,8 @@ const handAssetUrls={
  left:new URL('../assets/hands/left.glb',import.meta.url).href,
  right:new URL('../assets/hands/right.glb',import.meta.url).href
 };
+const rightKnifeArm=armRigs.find(arm=>arm.side>0);
+knifeSystem=createKnifeSystem(rightKnifeArm.wrist,toast);
 const handFingerNames=[
  ['thumb-phalanx-proximal','thumb-phalanx-distal'],
  ['index-finger-phalanx-proximal','index-finger-phalanx-intermediate','index-finger-phalanx-distal'],
@@ -300,6 +303,7 @@ $('characterSkin').value=localStorage.getItem('mujin-outfit')||'field';
 $('characterSkin').addEventListener('change',()=>applyOutfit($('characterSkin').value));
 
 let yaw=0,pitch=0,started=false,locked=false,paused=false,elapsed=0,movePhase=0,stamina=100,jumpY=0,jumpV=0,stanceY=0,climbTimer=0,toastTimer;
+let knifeSystem=null;
 const keys={},touch={x:0,y:0,prone:false,crouch:false,jump:false};
 const clock=new THREE.Clock();
 function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,1600)}
@@ -318,6 +322,9 @@ function openGamePanel(type){
 function closeGamePanel(){$('gamePanel').classList.add('hidden');paused=false}
 function performUtilityAction(action){
  if(action==='interact'){toast('附近暂无可交互设施');return}
+ if(action==='knifeAttack'){knifeSystem?.attack();return}
+ if(action==='knifeInspect'){knifeSystem?.inspect();return}
+ if(action==='knifeSwitch'){knifeSystem?.toggleEquip();return}
  if(action==='inventory'||action==='map'||action==='pause')openGamePanel(action);
 }
 $('closeGamePanel').addEventListener('click',closeGamePanel);
@@ -331,6 +338,8 @@ document.addEventListener('keydown',e=>{
  if(['Space','ArrowUp','ArrowDown','Tab','Escape'].includes(e.code))e.preventDefault();
  if(e.repeat)return;
  if(e.code==='KeyF')performUtilityAction('interact');
+ if(e.code==='KeyV')performUtilityAction('knifeInspect');
+ if(e.code==='KeyG')performUtilityAction('knifeSwitch');
  if(e.code==='Tab')performUtilityAction('inventory');
  if(e.code==='KeyM')performUtilityAction('map');
  if(e.code==='Escape'){if(paused)closeGamePanel();else performUtilityAction('pause')}
@@ -343,7 +352,8 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  if(editing)return;
  if(e.pointerType==='touch'&&e.clientX>innerWidth*.38&&!e.target.closest('#actions,#utility-actions,#gear,#settings,#confirmExit')){
   lookPointer=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);
- }else if(e.pointerType==='mouse'&&started&&!locked&&!e.target.closest('button'))renderer.domElement.requestPointerLock?.();
+ }else if(e.pointerType==='mouse'&&e.button===0&&started&&locked&&!paused){knifeSystem?.attack()}
+ else if(e.pointerType==='mouse'&&started&&!locked&&!e.target.closest('button'))renderer.domElement.requestPointerLock?.();
 });
 renderer.domElement.addEventListener('pointermove',e=>{
  if(e.pointerId!==lookPointer)return;
@@ -557,13 +567,14 @@ function update(dt){
   const sign=i===0?1:-1;
   const counter=i===0?1:-1;
   const raise=climbingPose?.78:airborne?.42:prone?-.16:crouch?.08:0;
+  const knifeGrip=knifeSystem.isEquipped()&&arm.side>0;
   arm.shoulder.rotation.x=counter*swing+raise+Math.sin(elapsed*1.4)*.012;
   arm.shoulder.rotation.y=sign*(moving?Math.sin(movePhase+.4)*.045:0);
   arm.shoulder.rotation.z=sign*(.09+(run?.055:0)+(airborne?.08:0)+(climbingPose?.12:0));
   arm.elbow.rotation.x=-.18+(run?.16:0)+(airborne?-.2:0)+(prone?.12:0)+(climbingPose?.48:0)+Math.max(0,cycle)*.08;
   arm.elbow.rotation.z=-sign*.035;
   arm.wrist.rotation.x=-.08+(moving?Math.cos(movePhase)*.045:0)+(airborne?-.12:0)+(climbingPose?-.32:0);
-  const curl=climbingPose?.78:prone?.2:crouch?.13:airborne?.08:moving?.045:.11;
+  const curl=climbingPose?.78:knifeGrip?.36:prone?.2:crouch?.13:airborne?.08:moving?.045:.11;
   arm.fingers.forEach((finger,index)=>{
    finger.root.rotation.x=finger.rest+curl*(.82+index*.055);
    finger.joints[0].rotation.x=curl*.72;
@@ -572,7 +583,7 @@ function update(dt){
   arm.thumb.rotation.x=-.35+(climbingPose?-.28:0)+(prone?.08:0);
   arm.thumb.rotation.z=sign*-.72+(climbingPose?sign*.28:0);
   arm.thumbJoint.rotation.x=climbingPose?-.35:-.08;
-  const fingerFlex=climbingPose?.42:prone?.13:crouch?.09:airborne?.06:moving?.035:.055;
+  const fingerFlex=climbingPose?.42:knifeGrip?.28:prone?.13:crouch?.09:airborne?.06:moving?.035:.055;
   arm.handFingerChains.forEach((chain,index)=>{
    chain.forEach((bone,j)=>{
     const rest=arm.handRest.get(bone);
@@ -586,6 +597,7 @@ function update(dt){
  hands.position.y=stanceY*.3+bob+(climbingPose?.025:0);
  hands.position.x=moving?Math.sin(movePhase)*.014:0;
  hands.rotation.z=moving?Math.sin(movePhase)*.014:Math.sin(elapsed)*.003;
+ knifeSystem.update(dt,{moving,run,airborne,climbing:climbingPose});
  updateStamina();
  elapsed+=dt;
  const left=Math.max(0,900-elapsed);
