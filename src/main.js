@@ -161,7 +161,7 @@ for(let i=0;i<38;i++){
  r.rotation.y=(i%7)*.23;
 }
 
-// First-person character: layered sleeves, cuffs, articulated glove palms and fingers.
+// First-person character: procedural two-arm rig with shoulder, elbow and wrist joints.
 const hands=new THREE.Group();camera.add(hands);scene.add(camera);
 const sleeveMat=mat(0x555b58,.92),sleeveEdge=mat(0x343936),gloveMat=mat(0x272d2b,.86),gloveHighlight=mat(0x555d58,.7),stitchMat=mat(0x959b91);
 const outfitPresets={
@@ -175,31 +175,41 @@ function applyOutfit(name){
  gloveMat.color.setHex(p.glove);gloveHighlight.color.setHex(p.highlight);stitchMat.color.setHex(p.stitch);
  localStorage.setItem('mujin-outfit',name in outfitPresets?name:'field');
 }
-const armPivots=[];
-function makeFinger(parent,x,y,z,len,angle=0){
- const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.022,.075,3,7),gloveMat);
+function makeFinger(parent,x,y,z,len=.105,angle=0){
+ const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.018,len*.45,3,7),gloveMat);
  finger.position.set(x,y,z);finger.rotation.x=angle;finger.castShadow=true;parent.add(finger);
- const knuckle=new THREE.Mesh(new THREE.SphereGeometry(.024,7,6),gloveHighlight);
- knuckle.position.set(x,y+.025,z-.035);parent.add(knuckle);
+ const knuckle=new THREE.Mesh(new THREE.SphereGeometry(.021,7,6),gloveHighlight);
+ knuckle.position.set(x,y+.012,z-.025);parent.add(knuckle);
 }
+const armRigs=[];
 for(const side of [-1,1]){
- const pivot=new THREE.Group();pivot.position.set(side*.34,-.32,-.58);hands.add(pivot);armPivots.push(pivot);
- const forearm=new THREE.Mesh(new THREE.CylinderGeometry(.085,.115,.48,10),sleeveMat);
- forearm.position.set(0,-.2,.015);forearm.rotation.x=-.19;forearm.castShadow=true;pivot.add(forearm);
- const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.092,.098,.105,10),sleeveEdge);
- cuff.position.set(0,-.405,-.025);cuff.castShadow=true;pivot.add(cuff);
- const cuffLine=new THREE.Mesh(new THREE.CylinderGeometry(.094,.094,.018,10),stitchMat);
- cuffLine.position.set(0,-.408,-.025);pivot.add(cuffLine);
- const palm=new THREE.Mesh(new THREE.BoxGeometry(.145,.115,.19),gloveMat);
- palm.position.set(0,-.49,-.085);palm.rotation.x=-.12;palm.castShadow=true;pivot.add(palm);
- const backplate=new THREE.Mesh(new THREE.BoxGeometry(.105,.026,.105),gloveHighlight);
- backplate.position.set(0,-.435,-.09);pivot.add(backplate);
- for(let f=0;f<4;f++)makeFinger(pivot,(f-1.5)*.032,-.54,-.205,1,-.12);
- const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.025,.075,3,7),gloveMat);
- thumb.position.set(side*.105,-.5,-.105);thumb.rotation.z=side*-.72;thumb.rotation.x=-.35;pivot.add(thumb);
- const seam=new THREE.Mesh(new THREE.BoxGeometry(.012,.012,.22),stitchMat);
- seam.position.set(side*.057,-.445,.012);pivot.add(seam);
+ const shoulder=new THREE.Group();shoulder.position.set(side*.34,-.29,-.53);hands.add(shoulder);
+ const upper=new THREE.Mesh(new THREE.CylinderGeometry(.085,.105,.34,10),sleeveMat);
+ upper.position.set(0,-.17,.025);upper.rotation.x=-.12;upper.castShadow=true;shoulder.add(upper);
+ const upperSeam=new THREE.Mesh(new THREE.BoxGeometry(.012,.22,.012),stitchMat);
+ upperSeam.position.set(side*.072,-.17,-.01);shoulder.add(upperSeam);
+ const elbow=new THREE.Group();elbow.position.set(0,-.34,.005);shoulder.add(elbow);
+ const forearm=new THREE.Mesh(new THREE.CylinderGeometry(.073,.088,.34,10),sleeveMat);
+ forearm.position.set(0,-.17,-.015);forearm.rotation.x=-.1;forearm.castShadow=true;elbow.add(forearm);
+ const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.084,.088,.075,10),sleeveEdge);
+ cuff.position.set(0,-.335,-.035);cuff.castShadow=true;elbow.add(cuff);
+ const cuffLine=new THREE.Mesh(new THREE.CylinderGeometry(.086,.086,.014,10),stitchMat);
+ cuffLine.position.set(0,-.337,-.035);elbow.add(cuffLine);
+ const wrist=new THREE.Group();wrist.position.set(0,-.37,-.055);elbow.add(wrist);
+ const palm=new THREE.Mesh(new THREE.BoxGeometry(.145,.105,.18),gloveMat);
+ palm.position.set(0,-.045,-.065);palm.rotation.x=-.12;palm.castShadow=true;wrist.add(palm);
+ const backplate=new THREE.Mesh(new THREE.BoxGeometry(.105,.018,.105),gloveHighlight);
+ backplate.position.set(0,.012,-.07);wrist.add(backplate);
+ for(let f=0;f<4;f++)makeFinger(wrist,(f-1.5)*.032,-.075,-.16,.105,-.12);
+ const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.021,.075,3,7),gloveMat);
+ thumb.position.set(side*.095,-.055,-.075);thumb.rotation.z=side*-.72;thumb.rotation.x=-.35;wrist.add(thumb);
+ const seam=new THREE.Mesh(new THREE.BoxGeometry(.012,.012,.2),stitchMat);
+ seam.position.set(side*.055,.015,.015);wrist.add(seam);
+ armRigs.push({shoulder,elbow,wrist,side});
 }
+applyOutfit(localStorage.getItem('mujin-outfit')||'field');
+$('characterSkin').value=localStorage.getItem('mujin-outfit')||'field';
+$('characterSkin').addEventListener('change',()=>applyOutfit($('characterSkin').value));
 
 let yaw=0,pitch=0,started=false,locked=false,elapsed=0,movePhase=0,stamina=100,jumpY=0,jumpV=0,stanceY=0,toastTimer;
 const keys={},touch={x:0,y:0,prone:false,crouch:false,jump:false,vault:false};
@@ -306,9 +316,7 @@ $('saveKeys').addEventListener('click',()=>{
  localStorage.setItem('mujin-size',String(draft.size));
  localStorage.setItem('mujin-opacity',String(draft.opacity));
  applySavedLayout();
-applyOutfit(localStorage.getItem('mujin-outfit')||'field');
-$('characterSkin').value=localStorage.getItem('mujin-outfit')||'field';
-$('characterSkin').addEventListener('change',()=>applyOutfit($('characterSkin').value));dirty=false;editing=false;$('settings').classList.add('hidden');
+ dirty=false;editing=false;$('settings').classList.add('hidden');
  actionButtons.forEach(b=>b.classList.remove('editing'));toast('新键位已保存');
 });
 $('exitEditor').addEventListener('click',()=>{if(dirty)$('confirmExit').classList.remove('hidden');else closeEditor(false)});
@@ -378,14 +386,24 @@ function update(dt){
  camera.position.y=1.68+stanceY+jumpY;
  camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
  movePhase+=dt*(run?13:moving?7:2);
- const swing=moving?Math.sin(movePhase)*(run?.43:.23):Math.sin(elapsed*1.6)*.012;
- const bob=moving?Math.abs(Math.sin(movePhase*2))*(run?.025:.012):Math.sin(elapsed*1.5)*.006;
- armPivots[0].rotation.x=swing;armPivots[1].rotation.x=-swing;
- armPivots[0].rotation.z=.08+(run?.045:0);armPivots[1].rotation.z=-.08-(run?.045:0);
- armPivots[0].rotation.y=Math.sin(movePhase)*.035;armPivots[1].rotation.y=-Math.sin(movePhase)*.035;
- hands.position.y=stanceY*.28+bob;
- hands.position.x=moving?Math.sin(movePhase)*.012:0;
- hands.rotation.z=moving?Math.sin(movePhase)*.012:0;
+ const cycle=moving?Math.sin(movePhase):0;
+ const swing=moving?cycle*(run?.48:.27):Math.sin(elapsed*1.6)*.018;
+ const bob=moving?Math.abs(Math.sin(movePhase*2))*(run?.035:.016):Math.sin(elapsed*1.5)*.009;
+ const airborne=jumpY>.08;
+ armRigs.forEach((arm,i)=>{
+  const sign=i===0?1:-1;
+  const counter=i===0?1:-1;
+  const raise=airborne?.42:prone?-.16:crouch?.08:0;
+  arm.shoulder.rotation.x=counter*swing+raise+Math.sin(elapsed*1.4)*.012;
+  arm.shoulder.rotation.y=sign*(moving?Math.sin(movePhase+.4)*.045:0);
+  arm.shoulder.rotation.z=sign*(.09+(run?.055:0)+(airborne?.08:0));
+  arm.elbow.rotation.x=-.18+(run?.16:0)+(airborne?-.2:0)+(prone?.12:0)+Math.max(0,cycle)*.08;
+  arm.elbow.rotation.z=-sign*.035;
+  arm.wrist.rotation.x=-.08+(moving?Math.cos(movePhase)*.045:0)+(airborne?-.12:0);
+ });
+ hands.position.y=stanceY*.3+bob;
+ hands.position.x=moving?Math.sin(movePhase)*.014:0;
+ hands.rotation.z=moving?Math.sin(movePhase)*.014:Math.sin(elapsed)*.003;
  elapsed+=dt;
  const left=Math.max(0,900-elapsed);
  $('clock').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(Math.floor(left%60)).padStart(2,'0');
