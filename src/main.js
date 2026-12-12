@@ -236,19 +236,19 @@ function makeFinger(parent,x,y,z,len=.105,angle=0){
 }
 const armRigs=[];
 for(const side of [-1,1]){
- const shoulder=new THREE.Group();shoulder.position.set(side*.34,-.29,-.53);hands.add(shoulder);
- const upper=new THREE.Mesh(new THREE.CylinderGeometry(.085,.105,.34,10),sleeveMat);
- upper.position.set(0,-.17,.025);upper.rotation.x=-.12;upper.castShadow=true;shoulder.add(upper);
+ const shoulder=new THREE.Group();shoulder.position.set(side*.34,-.07,-.39);hands.add(shoulder);
+ const upper=new THREE.Mesh(new THREE.CylinderGeometry(.078,.096,.24,10),sleeveMat);
+ upper.position.set(0,-.12,.025);upper.rotation.x=-.12;upper.castShadow=true;shoulder.add(upper);
  const upperSeam=new THREE.Mesh(new THREE.BoxGeometry(.012,.22,.012),stitchMat);
- upperSeam.position.set(side*.072,-.17,-.01);shoulder.add(upperSeam);
- const elbow=new THREE.Group();elbow.position.set(0,-.34,.005);shoulder.add(elbow);
- const forearm=new THREE.Mesh(new THREE.CylinderGeometry(.073,.088,.34,10),sleeveMat);
- forearm.position.set(0,-.17,-.015);forearm.rotation.x=-.1;forearm.castShadow=true;elbow.add(forearm);
- const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.084,.088,.075,10),sleeveEdge);
- cuff.position.set(0,-.335,-.035);cuff.castShadow=true;elbow.add(cuff);
- const cuffLine=new THREE.Mesh(new THREE.CylinderGeometry(.086,.086,.014,10),stitchMat);
- cuffLine.position.set(0,-.337,-.035);elbow.add(cuffLine);
- const wrist=new THREE.Group();wrist.position.set(0,-.37,-.055);elbow.add(wrist);
+ upperSeam.position.set(side*.066,-.12,-.01);shoulder.add(upperSeam);
+ const elbow=new THREE.Group();elbow.position.set(0,-.24,.005);shoulder.add(elbow);
+ const forearm=new THREE.Mesh(new THREE.CylinderGeometry(.066,.08,.25,10),sleeveMat);
+ forearm.position.set(0,-.125,-.015);forearm.rotation.x=-.1;forearm.castShadow=true;elbow.add(forearm);
+ const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.076,.08,.06,10),sleeveEdge);
+ cuff.position.set(0,-.252,-.035);cuff.castShadow=true;elbow.add(cuff);
+ const cuffLine=new THREE.Mesh(new THREE.CylinderGeometry(.078,.078,.012,10),stitchMat);
+ cuffLine.position.set(0,-.254,-.035);elbow.add(cuffLine);
+ const wrist=new THREE.Group();wrist.position.set(0,-.22,-.045);elbow.add(wrist);
  const proceduralHand=new THREE.Group();wrist.add(proceduralHand);
  const palm=new THREE.Mesh(new THREE.BoxGeometry(.145,.105,.18),gloveMat);
  palm.position.set(0,-.045,-.065);palm.rotation.x=-.12;palm.castShadow=true;proceduralHand.add(palm);
@@ -286,17 +286,29 @@ armRigs.forEach(arm=>{
  const handedness=arm.side<0?'left':'right';
  handLoader.load(handAssetUrls[handedness],gltf=>{
   const model=gltf.scene;
-  model.scale.setScalar(1);
+  // The WebXR generic-hand source is Y-up with fingertips extending down from the wrist.
+  // Rotate it into the first-person forward axis and retain the procedural glove until validated.
+  model.rotation.x=-Math.PI/2;
+  model.scale.setScalar(1.08);
+  model.position.set(0,0,-.012);
   model.traverse(node=>{
    if(node.isSkinnedMesh){node.frustumCulled=false;node.castShadow=true;node.receiveShadow=true}
+   if(node.isMesh){node.frustumCulled=false;node.castShadow=true;node.receiveShadow=true}
   });
+  model.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(model);
+  const span=bounds.getSize(new THREE.Vector3());
+  if(bounds.isEmpty()||span.length()<.06){
+   console.warn('Generic hand asset has invalid bounds; keeping visible procedural hand.');
+   return;
+  }
   arm.handModelSlot.add(model);
   arm.handModel=model;
   arm.handFingerChains=handFingerNames.map(chain=>chain.map(name=>model.getObjectByName(name)).filter(Boolean));
   arm.handFingerChains.flat().forEach(bone=>arm.handRest.set(bone,bone.quaternion.clone()));
   arm.proceduralHand.visible=false;
  },undefined,error=>{
-  console.warn('Generic hand asset failed to load; using procedural fallback.',error);
+  console.warn('Generic hand asset failed to load; using visible procedural fallback.',error);
  });
 });
 applyOutfit(localStorage.getItem('mujin-outfit')||'field');
@@ -304,7 +316,7 @@ $('characterSkin').value=localStorage.getItem('mujin-outfit')||'field';
 $('characterSkin').addEventListener('change',()=>applyOutfit($('characterSkin').value));
 
 let yaw=0,pitch=0,started=false,locked=false,paused=false,elapsed=0,movePhase=0,stamina=100,jumpY=0,jumpV=0,stanceY=0,climbTimer=0,toastTimer;
-const keys={},touch={x:0,y:0,prone:false,crouch:false,jump:false};
+const keys={},touch={x:0,y:0,prone:false,crouch:false,jump:false,sprint:false};
 const clock=new THREE.Clock();
 function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,1600)}
 function updateStamina(){$('staminaText').textContent=Math.round(stamina);$('staminaFill').style.width=stamina+'%'}
@@ -387,7 +399,7 @@ zone.addEventListener('pointercancel',e=>{if(editing){endButtonDrag(e,zone);retu
 // Movement states are held; contextual controls are one-tap actions.
 document.querySelectorAll('#actions button,#utility-actions button').forEach(btn=>{
  const action=btn.dataset.action;
- const held=action==='jump';
+ const held=action==='jump'||action==='sprint';
  btn.addEventListener('pointerdown',e=>{
   if(editing){beginButtonDrag(e,btn);return}
   e.preventDefault();btn.setPointerCapture(e.pointerId);
@@ -397,10 +409,10 @@ document.querySelectorAll('#actions button,#utility-actions button').forEach(btn
    if(next)touch[other]=false;
    btn.classList.toggle('active',next);
    document.querySelector('#actions [data-action="'+other+'"]')?.classList.toggle('active',touch[other]);
-  }else if(held){touch.jump=true;btn.classList.add('active')}
+  }else if(held){touch[action]=true;btn.classList.add('active')}
   else performUtilityAction(action);
  });
- const off=()=>{if(held){touch.jump=false;btn.classList.remove('active')}};
+ const off=()=>{if(held){touch[action]=false;btn.classList.remove('active')}};
  btn.addEventListener('pointerup',e=>{if(editing){endButtonDrag(e,btn);return}off()});
  btn.addEventListener('pointercancel',off);btn.addEventListener('lostpointercapture',off);
 });
@@ -416,8 +428,8 @@ function applySavedLayout(){
   b.style.position='';b.style.left='';b.style.top='';b.style.right='';b.style.bottom='';
   const p=layout[controlKey(b)];
   if(p){
-   b.style.left=(p.x!==undefined?p.x*innerWidth:p.left);
-   b.style.top=(p.y!==undefined?p.y*innerHeight:p.top);
+   b.style.left=(p.x!==undefined?(p.x*innerWidth)+'px':(typeof p.left==='number'?p.left+'px':p.left));
+   b.style.top=(p.y!==undefined?(p.y*innerHeight)+'px':(typeof p.top==='number'?p.top+'px':p.top));
    b.style.right='auto';b.style.bottom='auto';b.style.position='fixed';
   }
  }
@@ -509,7 +521,7 @@ function update(dt){
  const mag=Math.min(1,Math.hypot(f,s));
  const moving=mag>.08,prone=!!(keys.KeyZ||touch.prone),crouch=!!(keys.KeyC||touch.crouch);
  const keyboardRun=!!(keys.ShiftLeft||keys.ShiftRight);
- const wantsRun=(touch.y>=.58||keyboardRun)&&f>.05&&!prone&&!crouch&&stamina>0;
+ const wantsRun=(touch.y>=.58||keyboardRun||touch.sprint)&&f>.05&&!prone&&!crouch&&stamina>0;
  const run=wantsRun&&moving;
  const speed=prone?.5:crouch?.95:run?5.4:moving?2.0:0;
  if(run)stamina=Math.max(0,stamina-4*dt);

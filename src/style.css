@@ -156,3 +156,69 @@ header{background:linear-gradient(#101512e8,transparent);text-shadow:0 2px 5px #
 @media(pointer:coarse),(max-width:900px){
  #stamina{bottom:calc(5% + 168px)}
 }
+
+
+/* 0.4: clear touch key layout for phone/tablet and a usable layout editor. */
+#actions{
+ width:204px;height:200px;right:2.5%;bottom:4%;
+ pointer-events:auto;transform:none;transform-origin:bottom right;
+}
+#actions button{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:3px;line-height:1.05;border-radius:50%;
+ min-width:44px;min-height:44px;padding:3px;
+}
+#actions button b{font-size:12px;letter-spacing:.2px}
+#actions button span{font-size:9px;color:#e3e7df}
+#actions .action-main{width:60px;height:60px;font-size:12px}
+#actions .action-small{width:60px;height:60px;font-size:11px}
+#actions [data-action=knifeAttack]{right:0;bottom:0}
+#actions [data-action=jump]{right:72px;bottom:0}
+#actions [data-action=knifeInspect]{right:144px;bottom:0}
+#actions [data-action=crouch]{right:0;bottom:72px}
+#actions [data-action=prone]{right:72px;bottom:72px}
+#actions [data-action=knifeSwitch]{right:144px;bottom:72px}
+#actions [data-action=sprint]{right:72px;bottom:144px}
+#utility-actions{
+ right:12px;top:calc(env(safe-area-inset-top) + 116px);
+ grid-template-columns:repeat(2,60px);gap:7px;pointer-events:none;
+}
+#utility-actions button{width:60px;height:54px}
+#utility-actions button b{font-size:11px}
+#utility-actions button span{font-size:10px}
+#touch-ui{z-index:2}
+#gear{z-index:4}
+#settings{z-index:8}
+#settings .settings-card{max-height:74vh;overflow:auto}
+#keyLegend{
+ display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;
+ padding:10px 11px;margin:9px 0 12px;
+ border:1px solid #ffffff25;background:#111713a8;
+}
+#keyLegend span{font-size:10px;line-height:1.45;color:#d0d5cd}
+#keyLegend b{color:#f2f4ef}
+#actions button.editing,#utility-actions button.editing{
+ outline:2px dashed #f2f4ef;outline-offset:2px;
+ box-shadow:0 0 0 4px #141914aa,0 0 16px #fff4;
+}
+#stick-zone.editing{outline:2px dashed #f2f4ef;outline-offset:3px}
+@media(pointer:coarse),(max-width:1100px){
+ #touch-ui{display:block}
+ #actions{right:2.5%;bottom:4%;transform:none}
+ #utility-actions{right:10px;top:calc(env(safe-area-inset-top) + 116px)}
+ #stamina{bottom:calc(5% + 174px)}
+ #look-hint{right:27%;top:52%;max-width:105px;text-align:right;line-height:1.5}
+ #settings .settings-card{width:min(410px,90vw);max-height:74vh}
+}
+@media(max-width:680px){
+ #actions{right:1.5%;bottom:3%;transform:scale(.88);transform-origin:bottom right}
+ #utility-actions{right:8px;top:calc(env(safe-area-inset-top) + 105px);grid-template-columns:repeat(2,54px);gap:5px}
+ #utility-actions button{width:54px;height:48px}
+ #keyLegend{grid-template-columns:1fr 1fr;gap:5px}
+}
+@media(max-height:700px) and (pointer:coarse){
+ #actions{transform:scale(.82);transform-origin:bottom right;bottom:2%}
+ #utility-actions{top:auto;bottom:calc(2% + 168px);grid-template-columns:repeat(4,48px)}
+ #utility-actions button{width:48px;height:42px}
+ #settings .settings-card{max-height:82vh}
+}

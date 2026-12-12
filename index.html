@@ -8,7 +8,7 @@
 </head>
 <body>
 <div id="app">
- <div id="loading"><div class="eyebrow">FIELD TEST / BUILD 0.3</div><h1>废弃村庄</h1><p>正在构建村落街区、建筑立面与环境模型…</p><div class="loadline"><i></i></div></div>
+ <div id="loading"><div class="eyebrow">FIELD TEST / BUILD 0.4</div><h1>废弃村庄</h1><p>正在构建村落街区、建筑立面与环境模型…</p><div class="loadline"><i></i></div></div>
  <div id="hud" class="hidden">
   <header><b>FIELD TEST / 0.3</b><span>废弃村庄 · 第一人称</span><strong id="clock">15:00</strong><small id="movementMode">待机</small></header>
   <div id="start-screen"><button id="startButton">进入训练场</button></div>
@@ -18,29 +18,40 @@
   <div id="stamina"><span>体力 <b id="staminaText">100</b></span><i><em id="staminaFill"></em></i></div>
   <div id="touch-ui">
    <div id="stick-zone"><div id="stick-base"><div id="stick-knob"></div></div><span class="stick-label">移动</span></div>
-   <div id="actions">
-    <button data-action="prone" class="action-small" aria-label="趴下">趴</button>
-    <button data-action="crouch" class="action-small" aria-label="蹲下">蹲</button>
-    <button data-action="jump" class="action-main" aria-label="跳跃或攀爬">跳 / 攀</button>
+   <div id="actions" aria-label="第一人称操作按钮">
+    <button data-action="knifeAttack" class="action-main" aria-label="近战攻击"><b>攻击</b><span>近战</span></button>
+    <button data-action="jump" class="action-main" aria-label="跳跃或攀爬"><b>跳 / 攀</b></button>
+    <button data-action="knifeInspect" class="action-small" aria-label="检视刀具"><b>V</b><span>检视</span></button>
+    <button data-action="crouch" class="action-small" aria-label="蹲下"><b>C</b><span>蹲</span></button>
+    <button data-action="prone" class="action-small" aria-label="趴下"><b>Z</b><span>趴</span></button>
+    <button data-action="knifeSwitch" class="action-small" aria-label="收刀或持刀"><b>G</b><span>收刀</span></button>
+    <button data-action="sprint" class="action-small" aria-label="按住冲刺"><b>冲刺</b><span>按住</span></button>
    </div>
    <div id="utility-actions">
     <button data-action="interact"><b>F</b><span>交互</span></button>
     <button data-action="inventory"><b>Tab</b><span>背包</span></button>
     <button data-action="map"><b>M</b><span>地图</span></button>
     <button data-action="pause"><b>Ⅱ</b><span>暂停</span></button>
-    <button data-action="knifeAttack"><b>攻击</b><span>近战动作</span></button>
-    <button data-action="knifeInspect"><b>V</b><span>检视</span></button>
-    <button data-action="knifeSwitch"><b>G</b><span>收刀 / 持刀</span></button>
    </div>
    <div id="look-hint">右侧空白区域滑动观察</div>
   </div>
-  <div id="desktop-hint">WASD 移动 · Shift 冲刺 · Space 跳跃/攀爬 · C 蹲 · Z 趴 · 鼠标左键攻击 · V 检视 · G 收刀/持刀 · F 交互 · Tab 背包 · M 地图 · Esc 暂停</div>
+  <div id="desktop-hint">WASD 移动 · Shift 冲刺 · Space 跳跃 / 攀爬 · C 蹲 · Z 趴 · 鼠标左键攻击 · V 检视 · G 收刀 / 持刀 · F 交互 · Tab 背包 · M 地图 · Esc 暂停</div>
   <button id="gear" aria-label="键位设置">⚙</button>
   <section id="settings" class="hidden">
    <div class="settings-card">
     <button id="exitEditor" class="close" aria-label="退出键位设置">×</button>
-    <h2>操作键位设置</h2>
-    <p id="editorHint">拖动按钮调整位置；调整完成后点击保存</p>
+    <h2>键位与操作设置</h2>
+    <p id="editorHint">编辑模式下，直接拖动游戏画面中的按键调整位置；滑块调整按键大小、摇杆大小和透明度，保存后记住本设备设置。</p>
+    <div id="keyLegend">
+     <span><b>左侧摇杆</b> 移动 / 深推冲刺</span>
+     <span><b>右侧滑动</b> 转动视角</span>
+     <span><b>攻击</b> 近战动作</span>
+     <span><b>跳 / 攀</b> 按前方障碍判断</span>
+     <span><b>蹲 / 趴</b> 姿态切换</span>
+     <span><b>检视 / 收刀</b> V / G</span>
+     <span><b>交互 / 背包</b> F / Tab</span>
+     <span><b>地图 / 暂停</b> M / Esc</span>
+    </div>
     <label>按键大小 <input id="buttonSize" type="range" min="44" max="96" value="64"></label>
     <label>摇杆大小 <input id="stickSize" type="range" min="110" max="220" value="154"></label>
     <label>按键透明度 <input id="opacity" type="range" min="20" max="100" value="78"></label>

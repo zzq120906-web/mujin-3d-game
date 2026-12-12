@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // CC0 1.0 model: Fixed Blade Survival Knife by Mint Modeler.
-// Source and license notes: assets/knives/README.md
+// The local mesh below is created immediately as a dependable fallback. The CC0
+// detailed model replaces it only after the remote GLB has loaded and been validated.
 const KNIFE_MODEL_URL = 'https://cdn.mint.gg/owned-artifacts/92793df8b80d1976e4f40a2d357dfaa13f73c07faf11ad608e0dc3894289d05c';
 
 export function createKnifeSystem(rightWrist, notify = () => {}) {
@@ -14,8 +15,8 @@ export function createKnifeSystem(rightWrist, notify = () => {}) {
   modelPivot.name = 'KnifeModelPivot';
   mount.add(modelPivot);
 
-  const basePosition = new THREE.Vector3(-0.035, -0.055, -0.105);
-  const baseRotation = new THREE.Euler(-0.08, -0.08, -0.12);
+  const basePosition = new THREE.Vector3(0.018, -0.018, 0.012);
+  const baseRotation = new THREE.Euler(-0.04, -0.04, -0.12);
 
   let equipped = true;
   let attackRemaining = 0;
@@ -24,69 +25,101 @@ export function createKnifeSystem(rightWrist, notify = () => {}) {
   let clock = 0;
   let readyBlend = 1;
 
-  function addProceduralFallback() {
-    const fallback = new THREE.Group();
-    fallback.name = 'KnifeFallback';
+  function addLocalKnife() {
+    const knife = new THREE.Group();
+    knife.name = 'LocalFirstPersonKnife';
 
     const steel = new THREE.MeshStandardMaterial({
-      color: 0x9fa8a8, metalness: 0.82, roughness: 0.28
+      color: 0xb7c0c2, metalness: 0.88, roughness: 0.24
+    });
+    const edgeSteel = new THREE.MeshStandardMaterial({
+      color: 0xe4e8e8, metalness: 0.92, roughness: 0.18
     });
     const darkSteel = new THREE.MeshStandardMaterial({
-      color: 0x424947, metalness: 0.48, roughness: 0.52
+      color: 0x343b3a, metalness: 0.62, roughness: 0.34
     });
     const grip = new THREE.MeshStandardMaterial({
-      color: 0x292f2d, roughness: 0.82
+      color: 0x242a28, roughness: 0.86
+    });
+    const gripRidge = new THREE.MeshStandardMaterial({
+      color: 0x424a46, roughness: 0.8
     });
 
     const bladeShape = new THREE.Shape();
-    bladeShape.moveTo(-0.014, 0);
-    bladeShape.lineTo(0.014, 0);
-    bladeShape.lineTo(0.014, 0.125);
-    bladeShape.lineTo(0.006, 0.163);
-    bladeShape.lineTo(0, 0.184);
-    bladeShape.lineTo(-0.014, 0.125);
+    bladeShape.moveTo(-0.019, 0.006);
+    bladeShape.lineTo(0.019, 0.006);
+    bladeShape.lineTo(0.018, 0.165);
+    bladeShape.lineTo(0.012, 0.238);
+    bladeShape.lineTo(0.001, 0.292);
+    bladeShape.lineTo(-0.019, 0.216);
     bladeShape.close();
 
     const blade = new THREE.Mesh(
       new THREE.ExtrudeGeometry(bladeShape, {
-        depth: 0.006, bevelEnabled: true, bevelSegments: 1,
-        steps: 1, bevelSize: 0.002, bevelThickness: 0.002
+        depth: 0.009, bevelEnabled: true, bevelSegments: 2,
+        steps: 1, bevelSize: 0.0025, bevelThickness: 0.002
       }),
       steel
     );
-    blade.position.z = -0.003;
+    blade.position.z = -0.0045;
     blade.castShadow = true;
-    fallback.add(blade);
+    knife.add(blade);
+
+    // Narrow bright edge and a shallow darker fuller give the static mesh readable detail.
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(0.0022, 0.19, 0.0015), edgeSteel);
+    edge.position.set(-0.0168, 0.112, 0.0105);
+    knife.add(edge);
+    const fuller = new THREE.Mesh(new THREE.BoxGeometry(0.0032, 0.145, 0.0012), darkSteel);
+    fuller.position.set(0.002, 0.112, 0.0107);
+    knife.add(fuller);
+
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.073, 0.014, 0.024), darkSteel);
+    guard.position.set(0, -0.003, 0.002);
+    guard.castShadow = true;
+    knife.add(guard);
 
     const handle = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.016, 0.078, 4, 8),
+      new THREE.CapsuleGeometry(0.017, 0.108, 5, 10),
       grip
     );
-    handle.position.y = -0.057;
+    handle.position.set(0, -0.075, 0);
     handle.castShadow = true;
-    fallback.add(handle);
+    knife.add(handle);
 
-    const guard = new THREE.Mesh(
-      new THREE.BoxGeometry(0.058, 0.009, 0.018),
-      darkSteel
-    );
-    guard.position.y = -0.001;
-    guard.castShadow = true;
-    fallback.add(guard);
-
-    for (const y of [-0.083, -0.042]) {
-      const pin = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.004, 0.004, 0.003, 8),
-        steel
+    for (const y of [-0.035, -0.073, -0.111]) {
+      const ring = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.018, 0.018, 0.008, 12),
+        gripRidge
       );
-      pin.rotation.x = Math.PI / 2;
-      pin.position.set(0, y, -0.018);
-      fallback.add(pin);
+      ring.position.set(0, y, 0);
+      ring.castShadow = true;
+      knife.add(ring);
     }
 
-    fallback.rotation.x = -Math.PI / 2;
-    modelPivot.add(fallback);
+    for (const y of [-0.052, -0.098]) {
+      const pin = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.004, 0.004, 0.003, 10),
+        edgeSteel
+      );
+      pin.rotation.x = Math.PI / 2;
+      pin.position.set(0, y, -0.017);
+      knife.add(pin);
+    }
+
+    const pommel = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.019, 0.019, 0.018, 12),
+      darkSteel
+    );
+    pommel.position.set(0, -0.143, 0);
+    knife.add(pommel);
+
+    // Local Y is the knife's length; rotate it forward into camera -Z.
+    knife.rotation.x = -Math.PI / 2;
+    modelPivot.add(knife);
+    return knife;
   }
+
+  let localModel = addLocalKnife();
 
   const loader = new GLTFLoader();
   loader.load(
@@ -100,34 +133,37 @@ export function createKnifeSystem(rightWrist, notify = () => {}) {
       const center = bounds.getCenter(new THREE.Vector3());
       const longestAxis = Math.max(size.x, size.y, size.z);
 
-      if (!Number.isFinite(longestAxis) || longestAxis <= 0) {
-        addProceduralFallback();
+      if (!Number.isFinite(longestAxis) || longestAxis <= 0 || bounds.isEmpty()) {
+        console.warn('CC0 knife model has invalid bounds; keeping local model.');
         return;
       }
 
-      // Center the mesh, then orient its long Y axis toward the view direction.
-      model.position.sub(center);
-      model.scale.setScalar(0.285 / longestAxis);
+      // Important: apply the same scale to the center offset. An unscaled center
+      // translation can move a 1.9 m source model far outside the first-person view.
+      const scale = 0.292 / longestAxis;
+      model.scale.setScalar(scale);
+      model.position.copy(center).multiplyScalar(-scale);
       model.rotation.x = -Math.PI / 2;
+      model.position.z += 0.006;
       model.name = 'CC0_Fixed_Blade_Survival_Knife';
 
       model.traverse((node) => {
         if (node.isMesh) {
           node.castShadow = true;
           node.receiveShadow = true;
-          if (node.material) {
-            node.material.side = THREE.DoubleSide;
-          }
+          node.frustumCulled = false;
+          if (node.material) node.material.side = THREE.DoubleSide;
         }
       });
 
+      modelPivot.remove(localModel);
+      localModel = null;
       modelPivot.add(model);
+      notify('已加载 CC0 刀具模型');
     },
     undefined,
     (error) => {
-      console.warn('CC0 knife model could not be loaded; using local fallback.', error);
-      addProceduralFallback();
-      notify('外部刀具模型暂不可用，已启用内置备用模型');
+      console.warn('CC0 knife model could not be loaded; local knife mesh remains active.', error);
     }
   );
 
@@ -136,7 +172,7 @@ export function createKnifeSystem(rightWrist, notify = () => {}) {
     attackRemaining = 0.42;
     inspectRemaining = 0;
     attackCooldown = 0.58;
-    notify('近战攻击动作');
+    notify('近战攻击');
   }
 
   function inspect() {
