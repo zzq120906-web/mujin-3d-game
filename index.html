@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#d9d9d6">
-<title>废弃村庄 · 第一人称白模测试</title>
+<meta name="theme-color" content="#bfc0bd">
+<title>废弃村庄 · 第一人称测试场</title>
 </head>
 <body>
 <div id="app">
- <div id="loading"><div class="eyebrow">FIELD TEST / BUILD 0.2</div><h1>废弃村庄</h1><p>正在生成灰白马赛克白模地图…</p><div class="loadline"><i></i></div></div>
+ <div id="loading"><div class="eyebrow">FIELD TEST / BUILD 0.3</div><h1>废弃村庄</h1><p>正在构建村落街区、建筑立面与环境模型…</p><div class="loadline"><i></i></div></div>
  <div id="hud" class="hidden">
-  <header><b>FIELD TEST</b><span>废弃村庄</span><strong id="clock">15:00</strong></header>
+  <header><b>FIELD TEST / 0.3</b><span>废弃村庄 · 第一人称</span><strong id="clock">15:00</strong><small id="movementMode">待机</small></header>
   <div id="start-screen"><button id="startButton">进入训练场</button></div>
   <div id="crosshair"></div>
   <div id="stamina"><span>体力 <b id="staminaText">100</b></span><i><em id="staminaFill"></em></i></div>
@@ -24,11 +24,11 @@
    </div>
    <div id="look-hint">右侧空白区域滑动观察</div>
   </div>
-  <div id="desktop-hint">WASD 移动 · Shift 可辅助冲刺 · C 蹲 · Z 趴 · Space 跳跃</div>
+  <div id="desktop-hint">WASD 移动 · Shift 冲刺 · C 蹲 · Z 趴 · Space 跳跃 · E 翻越</div>
   <button id="gear" aria-label="键位设置">⚙</button>
   <section id="settings" class="hidden">
    <div class="settings-card">
-    <button id="exitEditor" class="close">×</button>
+    <button id="exitEditor" class="close" aria-label="退出键位设置">×</button>
     <h2>操作键位设置</h2>
     <p id="editorHint">拖动按钮调整位置；调整完成后点击保存</p>
     <label>按键大小 <input id="buttonSize" type="range" min="44" max="96" value="64"></label>
