@@ -164,6 +164,17 @@ for(let i=0;i<38;i++){
 // First-person character: layered sleeves, cuffs, articulated glove palms and fingers.
 const hands=new THREE.Group();camera.add(hands);scene.add(camera);
 const sleeveMat=mat(0x555b58,.92),sleeveEdge=mat(0x343936),gloveMat=mat(0x272d2b,.86),gloveHighlight=mat(0x555d58,.7),stitchMat=mat(0x959b91);
+const outfitPresets={
+ field:{sleeve:0x555b58,edge:0x343936,glove:0x272d2b,highlight:0x555d58,stitch:0x959b91},
+ olive:{sleeve:0x59604a,edge:0x353c2e,glove:0x30372b,highlight:0x626b53,stitch:0x999c7d},
+ urban:{sleeve:0x858783,edge:0x545754,glove:0x414644,highlight:0x777e79,stitch:0xb8bab4}
+};
+function applyOutfit(name){
+ const p=outfitPresets[name]||outfitPresets.field;
+ sleeveMat.color.setHex(p.sleeve);sleeveEdge.color.setHex(p.edge);
+ gloveMat.color.setHex(p.glove);gloveHighlight.color.setHex(p.highlight);stitchMat.color.setHex(p.stitch);
+ localStorage.setItem('mujin-outfit',name in outfitPresets?name:'field');
+}
 const armPivots=[];
 function makeFinger(parent,x,y,z,len,angle=0){
  const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.022,.075,3,7),gloveMat);
@@ -294,7 +305,10 @@ $('saveKeys').addEventListener('click',()=>{
  localStorage.setItem('mujin-layout',JSON.stringify(draft.layout));
  localStorage.setItem('mujin-size',String(draft.size));
  localStorage.setItem('mujin-opacity',String(draft.opacity));
- applySavedLayout();dirty=false;editing=false;$('settings').classList.add('hidden');
+ applySavedLayout();
+applyOutfit(localStorage.getItem('mujin-outfit')||'field');
+$('characterSkin').value=localStorage.getItem('mujin-outfit')||'field';
+$('characterSkin').addEventListener('change',()=>applyOutfit($('characterSkin').value));dirty=false;editing=false;$('settings').classList.add('hidden');
  actionButtons.forEach(b=>b.classList.remove('editing'));toast('新键位已保存');
 });
 $('exitEditor').addEventListener('click',()=>{if(dirty)$('confirmExit').classList.remove('hidden');else closeEditor(false)});
