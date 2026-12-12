@@ -62,3 +62,25 @@ header b{font-size:9px;letter-spacing:1.6px;color:#e4e6e1}header strong{font-siz
  #settings,#confirmExit{padding:8px}
  .settings-card,.confirm-card{padding:18px}
 }
+/* Refined field HUD */
+#compass{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translateX(-50%);min-width:116px;padding:7px 12px;display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(120deg,#171b19d9,#303632c9);border:1px solid #ffffff3b;box-shadow:0 5px 18px #0004;backdrop-filter:blur(8px);font-size:10px;letter-spacing:1.5px}
+#compass span{font-weight:700;color:#e5e9e1}#compass i{width:1px;height:15px;background:#d6dbd2aa}#compass b{font-size:12px;font-variant-numeric:tabular-nums}
+#objective{position:absolute;top:calc(env(safe-area-inset-top) + 64px);left:16px;display:flex;flex-direction:column;gap:4px;padding:10px 13px;background:linear-gradient(120deg,#171b19d9,#303632b8);border:1px solid #ffffff30;box-shadow:0 5px 18px #0003;backdrop-filter:blur(8px);min-width:142px}
+#objective small{font-size:8px;letter-spacing:2px;color:#c2c9bd}#objective strong{font-size:13px;letter-spacing:1px}#objective span{font-size:9px;color:#c0c5bd}
+#stamina{background:linear-gradient(120deg,#171b19e8,#303632c9);border-color:#ffffff55;backdrop-filter:blur(8px);border-radius:3px}
+#actions button{border-color:#ffffffc2;background:linear-gradient(145deg,#39413bdc,#171b19e8);box-shadow:0 5px 18px #0006,inset 0 1px 0 #ffffff28}
+#actions button.active{background:linear-gradient(145deg,#7a8978f2,#39463beF);border-color:#f5f7f1}
+#stick-base{background:radial-gradient(circle,#343b36a8,#14181691);border-color:#ffffffbb}
+#stick-knob{background:linear-gradient(145deg,#f1f2edeb,#aeb4abe8);box-shadow:0 4px 16px #0008,inset 0 1px 2px #fff}
+header{background:linear-gradient(#101512e8,transparent);text-shadow:0 2px 5px #000}
+#gear{background:linear-gradient(145deg,#3b423ce8,#171b19ed);border-color:#ffffffbb;backdrop-filter:blur(8px)}
+#toast{border:1px solid #ffffff44;backdrop-filter:blur(8px);border-radius:3px}
+@media(pointer:coarse),(max-width:900px){
+ #objective{top:calc(env(safe-area-inset-top) + 59px);left:10px;min-width:118px;padding:8px 10px}
+ #objective strong{font-size:11px}#objective span{font-size:8px}
+ #compass{top:calc(env(safe-area-inset-top) + 61px);min-width:96px;padding:6px 9px}
+}
+@media(max-width:560px){
+ #objective span{display:none}
+ #objective{min-width:95px}
+}
