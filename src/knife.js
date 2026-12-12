@@ -15,8 +15,9 @@ export function createKnifeSystem(rightWrist, notify = () => {}) {
   modelPivot.name = 'KnifeModelPivot';
   mount.add(modelPivot);
 
-  const basePosition = new THREE.Vector3(0.018, -0.018, 0.012);
-  const baseRotation = new THREE.Euler(-0.04, -0.04, -0.12);
+  // Seat the grip deeper into the palm; the blade projects forward from the fist.
+  const basePosition = new THREE.Vector3(0.032, -0.012, -0.065);
+  const baseRotation = new THREE.Euler(-0.02, -0.02, -0.06);
 
   let equipped = true;
   let attackRemaining = 0;
@@ -66,11 +67,11 @@ export function createKnifeSystem(rightWrist, notify = () => {}) {
     knife.add(blade);
 
     // Narrow bright edge and a shallow darker fuller give the static mesh readable detail.
-    const edge = new THREE.Mesh(new THREE.BoxGeometry(0.0022, 0.19, 0.0015), edgeSteel);
-    edge.position.set(-0.0168, 0.112, 0.0105);
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(0.0028, 0.205, 0.002), edgeSteel);
+    edge.position.set(-0.0168, 0.12, 0.0105);
     knife.add(edge);
-    const fuller = new THREE.Mesh(new THREE.BoxGeometry(0.0032, 0.145, 0.0012), darkSteel);
-    fuller.position.set(0.002, 0.112, 0.0107);
+    const fuller = new THREE.Mesh(new THREE.BoxGeometry(0.0032, 0.16, 0.0018), darkSteel);
+    fuller.position.set(0.002, 0.12, 0.0107);
     knife.add(fuller);
 
     const guard = new THREE.Mesh(new THREE.BoxGeometry(0.073, 0.014, 0.024), darkSteel);
