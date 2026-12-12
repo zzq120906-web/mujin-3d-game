@@ -63,6 +63,32 @@
   <div id="toast"></div>
  </div>
 </div>
-<script type="module" src="/src/main.js"></script>
+<script>
+(function(){
+  function showBootError(message){
+    var loading=document.getElementById('loading');
+    if(!loading)return;
+    loading.innerHTML='<div class="eyebrow">STARTUP ERROR</div><h1>启动失败</h1><p style="max-width:min(86vw,620px);line-height:1.8;text-align:center;letter-spacing:0">'+String(message).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})+'</p><p style="letter-spacing:0">请检查网络后刷新；如果问题持续，请把这段错误信息截图发来。</p><button id="retryBoot" style="margin-top:18px;padding:12px 24px;background:#333;color:white;border:0">重新加载</button>';
+    var retry=document.getElementById('retryBoot');
+    if(retry)retry.addEventListener('click',function(){location.reload()});
+  }
+  window.addEventListener('error',function(event){
+    if(event.message)showBootError(event.message);
+    else if(event.target&&event.target.src)showBootError('资源加载失败：'+event.target.src);
+  },true);
+  window.addEventListener('unhandledrejection',function(event){
+    var reason=event.reason;
+    showBootError(reason&&reason.message?reason.message:String(reason||'未知异步错误'));
+  });
+  setTimeout(function(){
+    var loading=document.getElementById('loading');
+    var hud=document.getElementById('hud');
+    if(loading&&!loading.classList.contains('hidden')&&hud&&hud.classList.contains('hidden')){
+      showBootError('游戏初始化超时。可能是脚本或模型资源未能加载。');
+    }
+  },15000);
+})();
+</script>
+<script type="module" src="./src/main.js"></script>
 </body>
 </html>
