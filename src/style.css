@@ -222,3 +222,5 @@ header{background:linear-gradient(#101512e8,transparent);text-shadow:0 2px 5px #
  #utility-actions button{width:48px;height:42px}
  #settings .settings-card{max-height:82vh}
 }
+
+#rig-status{position:absolute;top:calc(env(safe-area-inset-top) + 52px);left:14px;z-index:3;max-width:min(70vw,340px);padding:5px 8px;background:#151a16b8;border:1px solid #ffffff35;color:#e5e8e2;font:10px/1.4 ui-monospace,monospace;letter-spacing:.2px;pointer-events:none;border-radius:2px}
