@@ -377,14 +377,20 @@ zone.addEventListener('pointercancel',e=>{if(editing){endButtonDrag(e,zone);retu
 // Movement states are held; contextual controls are one-tap actions.
 document.querySelectorAll('#actions button,#utility-actions button').forEach(btn=>{
  const action=btn.dataset.action;
- const held=['prone','crouch','jump'].includes(action);
+ const held=action==='jump';
  btn.addEventListener('pointerdown',e=>{
   if(editing){beginButtonDrag(e,btn);return}
   e.preventDefault();btn.setPointerCapture(e.pointerId);
-  if(held){touch[action]=true;btn.classList.add('active')}
+  if(action==='crouch'||action==='prone'){
+   const next=!touch[action],other=action==='crouch'?'prone':'crouch';
+   touch[action]=next;
+   if(next)touch[other]=false;
+   btn.classList.toggle('active',next);
+   document.querySelector('#actions [data-action="'+other+'"]')?.classList.toggle('active',touch[other]);
+  }else if(held){touch.jump=true;btn.classList.add('active')}
   else performUtilityAction(action);
  });
- const off=()=>{if(held)touch[action]=false;btn.classList.remove('active')};
+ const off=()=>{if(held){touch.jump=false;btn.classList.remove('active')}};
  btn.addEventListener('pointerup',e=>{if(editing){endButtonDrag(e,btn);return}off()});
  btn.addEventListener('pointercancel',off);btn.addEventListener('lostpointercapture',off);
 });
@@ -399,7 +405,11 @@ function applySavedLayout(){
  for(const b of actionButtons){
   b.style.position='';b.style.left='';b.style.top='';b.style.right='';b.style.bottom='';
   const p=layout[controlKey(b)];
-  if(p){b.style.left=p.left;b.style.top=p.top;b.style.right='auto';b.style.bottom='auto';b.style.position='fixed'}
+  if(p){
+   b.style.left=(p.x!==undefined?p.x*innerWidth:p.left);
+   b.style.top=(p.y!==undefined?p.y*innerHeight:p.top);
+   b.style.right='auto';b.style.bottom='auto';b.style.position='fixed';
+  }
  }
  const size=Number(localStorage.getItem('mujin-size')||64),opacity=Number(localStorage.getItem('mujin-opacity')||78),stickSize=Number(localStorage.getItem('mujin-stick-size')||154);
  actionButtons.forEach(b=>{
@@ -433,7 +443,7 @@ document.addEventListener('pointermove',e=>{
   const top=THREE.MathUtils.clamp(drag.top+dy,60,innerHeight-drag.btn.getBoundingClientRect().height-4);
   drag.btn.style.position='fixed';drag.btn.style.left=left+'px';drag.btn.style.top=top+'px';
   drag.btn.style.right='auto';drag.btn.style.bottom='auto';
-  draft.layout[controlKey(drag.btn)]={left:left+'px',top:top+'px'};dirty=true;
+  draft.layout[controlKey(drag.btn)]={x:left/innerWidth,y:top/innerHeight};dirty=true;
  }
 });
 $('buttonSize').addEventListener('input',()=>{draft.size=Number($('buttonSize').value);previewDraft()});
@@ -599,4 +609,5 @@ setTimeout(()=>{
 addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
+ if(!editing)applySavedLayout();
 });
