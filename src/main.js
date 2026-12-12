@@ -273,6 +273,7 @@ const clock=new THREE.Clock();
 function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,1600)}
 function updateStamina(){$('staminaText').textContent=Math.round(stamina);$('staminaFill').style.width=stamina+'%'}
 function openGamePanel(type){
+ document.exitPointerLock?.();
  const panels={
   inventory:{title:'背包',body:'背包界面入口已建立。物品栏、容量、整理和物品详情将在物品系统接入后启用。'},
   map:{title:'地图',body:'当前区域：废弃村庄训练区。完整地图、标记和撤离点导航尚未接入。'},
@@ -300,14 +301,15 @@ document.addEventListener('keydown',e=>{
  if(e.code==='KeyF')performUtilityAction('interact');
  if(e.code==='Tab')performUtilityAction('inventory');
  if(e.code==='KeyM')performUtilityAction('map');
- if(e.code==='Escape')performUtilityAction('pause');
+ if(e.code==='Escape'){if(paused)closeGamePanel();else performUtilityAction('pause')}
 });
 document.addEventListener('keyup',e=>keys[e.code]=false);
 
 // Right-side touch look. The movement stick and action controls retain independent pointer IDs.
 let lookPointer=null,lastLookX=0,lastLookY=0;
 renderer.domElement.addEventListener('pointerdown',e=>{
- if(e.pointerType==='touch'&&e.clientX>innerWidth*.38&&!e.target.closest('#actions,#gear,#settings,#confirmExit')){
+ if(editing)return;
+ if(e.pointerType==='touch'&&e.clientX>innerWidth*.38&&!e.target.closest('#actions,#utility-actions,#gear,#settings,#confirmExit')){
   lookPointer=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);
  }else if(e.pointerType==='mouse'&&started&&!locked&&!e.target.closest('button'))renderer.domElement.requestPointerLock?.();
 });
@@ -449,7 +451,7 @@ function lowObstacleAhead(){
 let lastJump=false;
 let modeText='待机';
 function update(dt){
- if(!started||paused)return;
+ if(!started||paused||editing)return;
  const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+touch.y;
  const s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+touch.x;
  const mag=Math.min(1,Math.hypot(f,s));
