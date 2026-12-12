@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './style.css';
 
 const app=document.querySelector('#app'),loading=document.querySelector('#loading'),hud=document.querySelector('#hud');
@@ -247,22 +248,53 @@ for(const side of [-1,1]){
  const cuffLine=new THREE.Mesh(new THREE.CylinderGeometry(.086,.086,.014,10),stitchMat);
  cuffLine.position.set(0,-.337,-.035);elbow.add(cuffLine);
  const wrist=new THREE.Group();wrist.position.set(0,-.37,-.055);elbow.add(wrist);
+ const proceduralHand=new THREE.Group();wrist.add(proceduralHand);
  const palm=new THREE.Mesh(new THREE.BoxGeometry(.145,.105,.18),gloveMat);
- palm.position.set(0,-.045,-.065);palm.rotation.x=-.12;palm.castShadow=true;wrist.add(palm);
+ palm.position.set(0,-.045,-.065);palm.rotation.x=-.12;palm.castShadow=true;proceduralHand.add(palm);
  const backplate=new THREE.Mesh(new THREE.BoxGeometry(.105,.018,.105),gloveHighlight);
- backplate.position.set(0,.012,-.07);wrist.add(backplate);
+ backplate.position.set(0,.012,-.07);proceduralHand.add(backplate);
  const fingers=[];
- for(let f=0;f<4;f++)fingers.push(makeFinger(wrist,(f-1.5)*.032,-.075,-.16,.105,-.12));
- const thumb=new THREE.Group();thumb.position.set(side*.095,-.055,-.075);thumb.rotation.z=side*-.72;thumb.rotation.x=-.35;wrist.add(thumb);
+ for(let f=0;f<4;f++)fingers.push(makeFinger(proceduralHand,(f-1.5)*.032,-.075,-.16,.105,-.12));
+ const thumb=new THREE.Group();thumb.position.set(side*.095,-.055,-.075);thumb.rotation.z=side*-.72;thumb.rotation.x=-.35;proceduralHand.add(thumb);
  const thumbBase=new THREE.Mesh(new THREE.CapsuleGeometry(.021,.052,3,7),gloveMat);
  thumbBase.position.set(0,-.015,-.018);thumb.add(thumbBase);
  const thumbJoint=new THREE.Group();thumbJoint.position.set(0,-.045,-.032);thumb.add(thumbJoint);
  const thumbTip=new THREE.Mesh(new THREE.CapsuleGeometry(.016,.045,3,7),gloveMat);
  thumbTip.position.set(0,-.018,-.012);thumbJoint.add(thumbTip);
  const seam=new THREE.Mesh(new THREE.BoxGeometry(.012,.012,.2),stitchMat);
- seam.position.set(side*.055,.015,.015);wrist.add(seam);
- armRigs.push({shoulder,elbow,wrist,side,fingers,thumb,thumbJoint});
+ seam.position.set(side*.055,.015,.015);proceduralHand.add(seam);
+ const handModelSlot=new THREE.Group();wrist.add(handModelSlot);
+ armRigs.push({shoulder,elbow,wrist,side,fingers,thumb,thumbJoint,proceduralHand,handModelSlot,handModel:null,handFingerChains:[],handRest:new Map()});
 }
+const handLoader=new GLTFLoader();
+const handAssetUrls={
+ left:new URL('../assets/hands/left.glb',import.meta.url).href,
+ right:new URL('../assets/hands/right.glb',import.meta.url).href
+};
+const handFingerNames=[
+ ['thumb-phalanx-proximal','thumb-phalanx-distal'],
+ ['index-finger-phalanx-proximal','index-finger-phalanx-intermediate','index-finger-phalanx-distal'],
+ ['middle-finger-phalanx-proximal','middle-finger-phalanx-intermediate','middle-finger-phalanx-distal'],
+ ['ring-finger-phalanx-proximal','ring-finger-phalanx-intermediate','ring-finger-phalanx-distal'],
+ ['pinky-finger-phalanx-proximal','pinky-finger-phalanx-intermediate','pinky-finger-phalanx-distal']
+];
+armRigs.forEach(arm=>{
+ const handedness=arm.side<0?'left':'right';
+ handLoader.load(handAssetUrls[handedness],gltf=>{
+  const model=gltf.scene;
+  model.scale.setScalar(1);
+  model.traverse(node=>{
+   if(node.isSkinnedMesh){node.frustumCulled=false;node.castShadow=true;node.receiveShadow=true}
+  });
+  arm.handModelSlot.add(model);
+  arm.handModel=model;
+  arm.handFingerChains=handFingerNames.map(chain=>chain.map(name=>model.getObjectByName(name)).filter(Boolean));
+  arm.handFingerChains.flat().forEach(bone=>arm.handRest.set(bone,bone.quaternion.clone()));
+  arm.proceduralHand.visible=false;
+ },undefined,error=>{
+  console.warn('Generic hand asset failed to load; using procedural fallback.',error);
+ });
+});
 applyOutfit(localStorage.getItem('mujin-outfit')||'field');
 $('characterSkin').value=localStorage.getItem('mujin-outfit')||'field';
 $('characterSkin').addEventListener('change',()=>applyOutfit($('characterSkin').value));
@@ -401,7 +433,7 @@ document.addEventListener('pointermove',e=>{
   const top=THREE.MathUtils.clamp(drag.top+dy,60,innerHeight-drag.btn.getBoundingClientRect().height-4);
   drag.btn.style.position='fixed';drag.btn.style.left=left+'px';drag.btn.style.top=top+'px';
   drag.btn.style.right='auto';drag.btn.style.bottom='auto';
-  draft.layout[drag.btn.dataset.action]={left:left+'px',top:top+'px'};dirty=true;
+  draft.layout[controlKey(drag.btn)]={left:left+'px',top:top+'px'};dirty=true;
  }
 });
 $('buttonSize').addEventListener('input',()=>{draft.size=Number($('buttonSize').value);previewDraft()});
@@ -530,6 +562,16 @@ function update(dt){
   arm.thumb.rotation.x=-.35+(climbingPose?-.28:0)+(prone?.08:0);
   arm.thumb.rotation.z=sign*-.72+(climbingPose?sign*.28:0);
   arm.thumbJoint.rotation.x=climbingPose?-.35:-.08;
+  const fingerFlex=climbingPose?.42:prone?.13:crouch?.09:airborne?.06:moving?.035:.055;
+  arm.handFingerChains.forEach((chain,index)=>{
+   chain.forEach((bone,j)=>{
+    const rest=arm.handRest.get(bone);
+    if(!rest)return;
+    bone.quaternion.copy(rest);
+    const weight=index===0?-.62:1;
+    bone.rotateX(fingerFlex*weight*(j===0?1:j===1?.72:.46));
+   });
+  });
  });
  hands.position.y=stanceY*.3+bob+(climbingPose?.025:0);
  hands.position.x=moving?Math.sin(movePhase)*.014:0;
