@@ -239,14 +239,16 @@ viewmodelLoader.load(new URL('../assets/arms/wrad-arms.glb',import.meta.url).hre
  viewmodel.position.set(-center.x,-0.30-bounds.min.y,-0.48-center.z);
  viewmodel.traverse(node=>{
   if(node.isSkinnedMesh||node.isMesh){
-   node.frustumCulled=false;node.castShadow=true;node.receiveShadow=true;
-   if(node.material){node.material.side=THREE.DoubleSide;node.material.needsUpdate=true}
+   node.frustumCulled=false;node.castShadow=true;node.receiveShadow=true;node.renderOrder=999;
+   const mats=Array.isArray(node.material)?node.material:[node.material];
+   for(const material of mats){if(material){material.side=THREE.DoubleSide;material.depthTest=false;material.depthWrite=false;material.needsUpdate=true}}
   }
  });
  hands.add(viewmodel);
  const bone=name=>viewmodel.getObjectByName(name);
- const rightSocket=bone('socket.r');
- if(!rightSocket){console.error('Rig missing right-hand weapon socket.');return}
+ const rightWrist=bone('wrist.r');
+ const rightSocket=bone('socket.r')||rightWrist;
+ if(!rightSocket)console.warn('Rig has no right-hand socket or wrist; knife mount unavailable.');
  viewmodelBones={
   leftShoulder:bone('shoulder.l'),leftUpper:bone('bicep.l'),leftForearm:bone('forearm.l'),
   leftTwist0:bone('forearm.Twist0.l'),leftTwist1:bone('forearm.Twist1.l'),leftWrist:bone('wrist.l'),
