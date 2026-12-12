@@ -10,11 +10,11 @@ const camera=new THREE.PerspectiveCamera(73,innerWidth/innerHeight,.08,900);
 camera.position.set(0,1.68,18);
 
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.05;
+renderer.toneMappingExposure=1.12;
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 app.prepend(renderer.domElement);
@@ -23,7 +23,7 @@ scene.add(new THREE.HemisphereLight(0xf4f3ef,0x62645f,2.0));
 const sun=new THREE.DirectionalLight(0xffffff,2.15);
 sun.position.set(-90,140,80);
 sun.castShadow=true;
-sun.shadow.mapSize.set(1024,1024);
+sun.shadow.mapSize.set(1536,1536);
 sun.shadow.camera.left=-230;sun.shadow.camera.right=230;
 sun.shadow.camera.top=230;sun.shadow.camera.bottom=-230;
 sun.shadow.bias=-.00025;
@@ -160,6 +160,43 @@ for(let i=0;i<38;i++){
  const r=addBox(x,.16+(i%3)*.07,z,1.1+(i%4)*.35,.32+(i%3)*.14,1.2+(i%2)*.4,mat(i%2?0xb7b8b3:0x9fa19c));
  r.rotation.y=(i%7)*.23;
 }
+
+// Environmental detail pass: fences, utility lines, barriers, dry vegetation and debris.
+const fenceMat=mat(0x777a75,.96),rustMat=mat(0x6d6258,.9),concreteMat=mat(0x969892,.98);
+function addFence(x,z,length,rotation=0){
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotation;scene.add(g);
+ for(let i=0;i<=Math.floor(length/2);i++){const p=new THREE.Mesh(new THREE.BoxGeometry(.12,1.35,.12),fenceMat);p.position.set(-length/2+i*2,.675,0);p.castShadow=true;g.add(p)}
+ for(const y of [.42,1.08]){const r=new THREE.Mesh(new THREE.BoxGeometry(length,.09,.09),rustMat);r.position.set(0,y,0);r.castShadow=true;g.add(r)}
+}
+addFence(-285,-35,42);addFence(-285,15,34);addFence(275,35,48,Math.PI/2);addFence(275,105,34,Math.PI/2);
+function addConcreteBarrier(x,z,rotation=0){
+ const b=new THREE.Mesh(new THREE.BoxGeometry(3.2,.82,.62),concreteMat);b.position.set(x,.41,z);b.rotation.y=rotation;b.castShadow=true;b.receiveShadow=true;scene.add(b);
+ const stripe=new THREE.Mesh(new THREE.BoxGeometry(3.22,.13,.64),mat(0xb9b8ae));stripe.position.set(x,.56,z);stripe.rotation.y=rotation;scene.add(stripe);
+ solid.push({x,z,w:rotation?.72:3.2,d:rotation?3.2:.72,h:.82,low:true});
+}
+[[-26,-8,0],[-22,-8,0],[28,15,Math.PI/2],[32,15,Math.PI/2],[-115,42,0],[118,-42,Math.PI/2]].forEach(p=>addConcreteBarrier(...p));
+function addUtilityPole(x,z){
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.075,.11,7.8,8),rustMat);pole.position.set(x,3.9,z);pole.castShadow=true;scene.add(pole);
+ const cross=new THREE.Mesh(new THREE.BoxGeometry(2.2,.12,.14),fenceMat);cross.position.set(x,7.45,z);cross.castShadow=true;scene.add(cross);
+ for(const dx of [-.78,0,.78]){const ins=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.28,7),concreteMat);ins.position.set(x+dx,7.25,z);scene.add(ins)}
+}
+[[-300,-250],[-300,0],[-300,250],[300,-250],[300,0],[300,250]].forEach(p=>addUtilityPole(...p));
+function addCable(a,b,c){const curve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(...a),new THREE.Vector3((a[0]+b[0])/2,c,(a[2]+b[2])/2),new THREE.Vector3(...b));scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve,24,.018,5,false),rustMat))}
+addCable([-300,7.5,-250],[-300,7.5,0],7);addCable([-300,7.5,0],[-300,7.5,250],7);addCable([300,7.5,-250],[300,7.5,0],7);addCable([300,7.5,0],[300,7.5,250],7);
+const grassGeo=new THREE.ConeGeometry(.075,.38,4),grassMat=mat(0x858b7c,.98),grass=new THREE.InstancedMesh(grassGeo,grassMat,1250),gd=new THREE.Object3D();
+for(let i=0;i<1250;i++){
+ const x=-390+((i*73)%780),z=-290+((i*137)%580);
+ const road=Math.abs(z)<7||Math.abs(z-65)<5||Math.abs(z+65)<5||Math.abs(z-150)<8||Math.abs(z+150)<8||Math.abs(x)<8||Math.abs(x-75)<5||Math.abs(x+75)<5||Math.abs(x-150)<7||Math.abs(x+150)<7;
+ if(road||(Math.abs(x)<42&&Math.abs(z)<42)){gd.position.set(0,-100,0);gd.scale.setScalar(0);gd.updateMatrix();grass.setMatrixAt(i,gd.matrix);continue}
+ gd.position.set(x,.16,z);gd.rotation.set(0,(i%11)*.57,0);gd.scale.set(.7+(i%5)*.12,.6+(i%7)*.14,.7+(i%4)*.13);gd.updateMatrix();grass.setMatrixAt(i,gd.matrix)
+}
+grass.instanceMatrix.needsUpdate=true;grass.receiveShadow=true;scene.add(grass);
+const fragGeo=new THREE.BoxGeometry(1,1,1),fragMats=[mat(0xaaa9a2),mat(0x898b85),mat(0xb8b7ae)],frags=fragMats.map(m=>new THREE.InstancedMesh(fragGeo,m,95)),fragCounts=[0,0,0];
+for(let i=0;i<285;i++){
+ const x=-370+((i*59)%740),z=-275+((i*101)%550);if(Math.abs(x)<48&&Math.abs(z)<48)continue;
+ const k=i%3,n=fragCounts[k]++,o=new THREE.Object3D();o.position.set(x,.12+(i%4)*.035,z);o.rotation.set((i%5)*.08,(i%13)*.31,(i%7)*.06);o.scale.set(.25+(i%4)*.14,.16+(i%3)*.08,.22+(i%5)*.11);o.updateMatrix();frags[k].setMatrixAt(n,o.matrix)
+}
+frags.forEach((m,i)=>{m.count=fragCounts[i];m.instanceMatrix.needsUpdate=true;m.castShadow=true;m.receiveShadow=true;scene.add(m)});
 
 // First-person character: procedural two-arm rig with shoulder, elbow and wrist joints.
 const hands=new THREE.Group();camera.add(hands);scene.add(camera);
