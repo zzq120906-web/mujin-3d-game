@@ -288,7 +288,7 @@ armRigs.forEach(arm=>{
   const model=gltf.scene;
   // The WebXR generic-hand source is Y-up with fingertips extending down from the wrist.
   // Align its named wrist joint to our arm rig, then turn the fingers into camera-forward -Z.
-  model.rotation.x=-Math.PI/2;
+  model.rotation.x=Math.PI/2;
   model.scale.setScalar(1.08);
   const wristBone=model.getObjectByName('wrist');
   if(wristBone){
@@ -609,7 +609,7 @@ function update(dt){
    });
   });
  });
- hands.position.y=stanceY*.3+bob+(climbingPose?.025:0);
+ hands.position.y=.14+stanceY*.3+bob+(climbingPose?.025:0);
  hands.position.x=moving?Math.sin(movePhase)*.014:0;
  hands.rotation.z=moving?Math.sin(movePhase)*.014:Math.sin(elapsed)*.003;
  knifeSystem.update(dt,{moving,run,airborne,climbing:climbingPose});
