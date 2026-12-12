@@ -1,11 +1,7 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-
 // CC0 1.0 model: Fixed Blade Survival Knife by Mint Modeler.
 // The local mesh below is created immediately as a dependable fallback. The CC0
 // detailed model replaces it only after the remote GLB has loaded and been validated.
-const KNIFE_MODEL_URL = 'https://cdn.mint.gg/owned-artifacts/92793df8b80d1976e4f40a2d357dfaa13f73c07faf11ad608e0dc3894289d05c';
-
 export function createKnifeSystem(rightWrist, notify = () => {}) {
   const mount = new THREE.Group();
   mount.name = 'FirstPersonKnifeMount';
@@ -114,8 +110,9 @@ export function createKnifeSystem(rightWrist, notify = () => {}) {
     pommel.position.set(0, -0.143, 0);
     knife.add(pommel);
 
-    // Local Y is the knife's length; rotate it forward into camera -Z.
-    knife.rotation.x = -Math.PI / 2;
+    // The rig's socket.r points its local +X axis forward. Rotate the knife's
+    // long +Y axis onto that socket axis so the blade points out of the fist.
+    knife.rotation.z = -Math.PI / 2;
     modelPivot.add(knife);
     return knife;
   }
