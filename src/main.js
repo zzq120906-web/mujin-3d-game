@@ -317,7 +317,7 @@ for(let i=0;i<5;i++){
   }
 }
 // Koi are tapered fish meshes, fully inside the pond rather than floating capsules.
-const koi=[];
+koi.length=0;
 function createKoi(index){
   const fish=new THREE.Group();
   const rings=[[-.78,.018],[-.64,.075],[-.43,.135],[-.18,.18],[.08,.19],[.31,.16],[.52,.115],[.68,.065],[.76,.012]];
