@@ -157,6 +157,32 @@ for(let i=0;i<17;i++){const z=9+i*.9,x=-.5+Math.sin(i*.48)*1.1;const p=new THREE
 const waterGeo=new THREE.PlaneGeometry(12,48,1,1);
 const waterMirror=new Reflector(waterGeo,{clipBias:.003,textureWidth:isTouchDevice?512:1024,textureHeight:isTouchDevice?512:1024,color:0x65736d});waterMirror.rotation.x=-Math.PI/2;waterMirror.position.set(-13,.025,2);waterMirror.material.transparent=true;waterMirror.material.opacity=.82;world.add(waterMirror);
 const waterTint=new THREE.Mesh(new THREE.PlaneGeometry(12,48,1,1),new THREE.MeshPhysicalMaterial({color:0x496b65,roughness:.16,metalness:.12,transparent:true,opacity:.22,clearcoat:1,clearcoatRoughness:.08,side:THREE.DoubleSide}));waterTint.rotation.x=-Math.PI/2;waterTint.position.set(-13,.031,2);waterTint.receiveShadow=true;world.add(waterTint);
+
+ // Koi and water lilies. Keep fish state in this scope because the render loop animates it.
+ const koi=[];
+ for(let i=0;i<5;i++){
+   const fish=new THREE.Group();
+   const body=new THREE.Mesh(new THREE.SphereGeometry(.22,14,10),new THREE.MeshStandardMaterial({color:i%2?0xe9e1ca:0xc56b3d,roughness:.38,metalness:.02}));
+   body.scale.set(1.9,.58,.72);body.castShadow=true;fish.add(body);
+   const patch=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshStandardMaterial({color:i%2?0xc66a3c:0xf0eadc,roughness:.5}));
+   patch.position.set(.08,.105,.015);patch.scale.set(1.05,.5,.75);fish.add(patch);
+   const tail=new THREE.Mesh(new THREE.ConeGeometry(.14,.38,9),new THREE.MeshStandardMaterial({color:i%2?0xe9e1ca:0xc56b3d,roughness:.45}));
+   tail.rotation.z=-Math.PI/2;tail.position.x=-.48;fish.add(tail);
+   const finMat=new THREE.MeshStandardMaterial({color:i%2?0xe9e1ca:0xc56b3d,roughness:.5,side:THREE.DoubleSide});
+   for(const side of [-1,1]){const fin=new THREE.Mesh(new THREE.ConeGeometry(.09,.25,7),finMat);fin.rotation.z=side*.9;fin.position.set(.02,-.08,side*.13);fish.add(fin)}
+   const homeX=-13+(Math.random()-.5)*5.5,homeZ=-16+Math.random()*35;
+   fish.position.set(homeX,.12,homeZ);world.add(fish);
+   koi.push({fish,tail,homeX,homeZ,phase:Math.random()*Math.PI*2,speed:.45+Math.random()*.35});
+ }
+ const lilyMat=new THREE.MeshStandardMaterial({color:0x42633c,roughness:.82,side:THREE.DoubleSide});
+ for(let i=0;i<13;i++){
+   const a=i*2.399,r=1.1+Math.random()*4.1;
+   const pad=new THREE.Mesh(new THREE.CircleGeometry(.38+Math.random()*.28,20,0,Math.PI*1.72),lilyMat);
+   pad.rotation.x=-Math.PI/2;pad.rotation.z=Math.random()*6.28;
+   pad.position.set(-13+Math.cos(a)*r,.085,2+Math.sin(a)*r*2.25);world.add(pad);
+   if(i%3===0){const flower=new THREE.Group();for(let j=0;j<7;j++){const petal=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),new THREE.MeshStandardMaterial({color:0xe9d8c6,roughness:.65}));petal.scale.set(.8,1.8,.7);petal.rotation.z=j*Math.PI*2/7;flower.add(petal)}flower.position.set(pad.position.x,.19,pad.position.z);world.add(flower)}
+ }
+
 for(let i=0;i<42;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+Math.random()*.7,0),mat(i%2?0x4c5145:0x666456));rock.position.set(-13+(Math.random()-.5)*8,.1, -20+Math.random()*44);rock.scale.y=.5;rock.castShadow=true;rock.receiveShadow=true;world.add(rock)}
 // Woodland perimeter with exclusion zones around the cabin, porch and stream.
 for(let i=0;i<145;i++){const a=Math.random()*Math.PI*2,r=17+Math.random()*38,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<10&&z>-8&&z<12)continue;if(x<-6&&x>-20&&Math.abs(z)<27)continue;tree(x,z,.72+Math.random()*1.35,Math.random()>.55?1:0)}
@@ -219,7 +245,7 @@ let weather='clear';function setWeather(w){weather=w;const fogs={clear:.0065,clo
 document.querySelectorAll('[data-weather]').forEach(b=>b.addEventListener('click',()=>setWeather(b.dataset.weather)));
 // Ambient audio is initialized on the user's first sound-button interaction.
 // animation and first-person movement
-let prev=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-prev)/1000,.04);prev=now;windTargets.forEach(o=>{o.group.rotation.z=Math.sin(now*.00055+o.phase)*o.amp;o.group.rotation.x=Math.cos(now*.00042+o.phase)*o.amp*.45});if(grassMat.userData.windShader)grassMat.userData.windShader.uniforms.uForestTime.value=now*.001;koi.forEach(k=>{k.fish.position.x+=Math.sin(now*.0003+k.phase)*.0015*k.speed;k.fish.position.z+=Math.cos(now*.00025+k.phase)*.004*k.speed;k.fish.rotation.y=Math.sin(now*.00025+k.phase)*.35;k.tail.rotation.y=Math.sin(now*.012+k.phase)*.45});if(rain.visible){const rp=rain.geometry.attributes.position;for(let i=0;i<rainCount;i++){rp.array[i*3+1]-=13*dt;rp.array[i*3]-=1.1*dt;if(rp.array[i*3+1]<0){rp.array[i*3+1]=16+Math.random()*3;rp.array[i*3]=(Math.random()-.5)*58;rp.array[i*3+2]=(Math.random()-.5)*58}}rp.needsUpdate=true}ripples.forEach((r,i)=>{const t=(now*.00035+r.phase)%1;r.mesh.scale.setScalar(.45+t*3.2);r.mesh.material.opacity=(1-t)*.18});windowDrops.forEach(d=>{d.mesh.position.y=d.baseY-.08*(.5+.5*Math.sin(now*.0018+d.phase))});if(mode==='walk'){const kForward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),kSide=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);const forward=joystickActive?-joyY:kForward,side=joystickActive?joyX:kSide,mag=Math.min(1,Math.hypot(forward,side));const sprint=joystickActive?mag>.76:!!keys.shift;const speed=sprint?5.2:2.5;const dir=new THREE.Vector3(Math.sin(walkYaw),0,Math.cos(walkYaw));const right=new THREE.Vector3(dir.z,0,-dir.x);const next=camera.position.clone().addScaledVector(dir,-forward*speed*dt).addScaledVector(right,side*speed*dt);const r=.32;
+let prev=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-prev)/1000,.04);prev=now;windTargets.forEach(o=>{o.group.rotation.z=Math.sin(now*.00055+o.phase)*o.amp;o.group.rotation.x=Math.cos(now*.00042+o.phase)*o.amp*.45});if(grassMat.userData.windShader)grassMat.userData.windShader.uniforms.uForestTime.value=now*.001;koi.forEach(k=>{const t=now*.00022*k.speed+k.phase;k.fish.position.x=k.homeX+Math.sin(t)*1.25;k.fish.position.z=k.homeZ+Math.cos(t*.8)*2.1;k.fish.rotation.y=Math.atan2(-Math.sin(t*.8)*1.68,Math.cos(t)*1.25);k.tail.rotation.y=Math.sin(now*.009+k.phase)*.42});if(rain.visible){const rp=rain.geometry.attributes.position;for(let i=0;i<rainCount;i++){rp.array[i*3+1]-=13*dt;rp.array[i*3]-=1.1*dt;if(rp.array[i*3+1]<0){rp.array[i*3+1]=16+Math.random()*3;rp.array[i*3]=(Math.random()-.5)*58;rp.array[i*3+2]=(Math.random()-.5)*58}}rp.needsUpdate=true}ripples.forEach((r,i)=>{const t=(now*.00035+r.phase)%1;r.mesh.scale.setScalar(.45+t*3.2);r.mesh.material.opacity=(1-t)*.18});windowDrops.forEach(d=>{d.mesh.position.y=d.baseY-.08*(.5+.5*Math.sin(now*.0018+d.phase))});if(mode==='walk'){const kForward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),kSide=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);const forward=joystickActive?-joyY:kForward,side=joystickActive?joyX:kSide,mag=Math.min(1,Math.hypot(forward,side));const sprint=joystickActive?mag>.76:!!keys.shift;const speed=sprint?5.2:2.5;const dir=new THREE.Vector3(Math.sin(walkYaw),0,Math.cos(walkYaw));const right=new THREE.Vector3(dir.z,0,-dir.x);const next=camera.position.clone().addScaledVector(dir,-forward*speed*dt).addScaledVector(right,side*speed*dt);const r=.32;
 function blocked(x,z){if(Math.abs(x)>24||z< -25||z>30)return true;if(z>3.48&&z<4.02){if(Math.abs(x)<.78)return !doorOpen;return true}if(x< -4.62+r||x>4.62-r)return Math.abs(z)<3.55;if(z< -3.48&&Math.abs(x)<4.62)return true;if(z>3.48&&Math.abs(x)>4.62)return true;return false}
 if(!blocked(next.x,camera.position.z))camera.position.x=next.x;if(!blocked(camera.position.x,next.z))camera.position.z=next.z;
 camera.position.x=THREE.MathUtils.clamp(camera.position.x,-24,24);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-25,30);camera.position.y=1.7+Math.sin(now*.008)*.018*(mag>.08?1:0);
