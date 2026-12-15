@@ -23,8 +23,7 @@ const layout = {
   ],
   streetsNS: [
     { name: '沈海高速 G15', x: 90, width: 36, type: 'highway' },
-    { name: '瑰香街', x: 270, width: 15, type: 'secondary' },
-    { name: '丁香街', x: 600, width: 19, type: 'arterial' },
+    { name: '丁香街', x: 859, width: 19, type: 'arterial' },
     { name: '桂花街', x: 1027, width: 16, type: 'secondary' },
     { name: '百合街', x: 1320, width: 15, type: 'secondary' },
     { name: '含笑街', x: 1580, width: 15, type: 'local' },
