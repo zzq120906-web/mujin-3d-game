@@ -3,8 +3,10 @@ name: Import Sujiatun offline vector data
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - 'public/data/sujiatun-city.geojson'
+    paths:
+      - 'scripts/**'
+      - 'src/**'
+      - '.github/workflows/import-city-vectors.yml'
   workflow_dispatch:
 
 concurrency:
