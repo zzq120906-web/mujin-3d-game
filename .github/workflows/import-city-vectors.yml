@@ -1,4 +1,4 @@
-name: Import Sujiatun offline vector data
+name: Import and clip Sujiatun offline vector data
 
 on:
   push:
