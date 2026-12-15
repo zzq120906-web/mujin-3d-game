@@ -15,7 +15,7 @@ const query = `[out:json][timeout:90];(
 
 function attributes(source) {
   const result = {};
-  for (const match of source.matchAll(/([\\w:.-]+)="([^"]*)"/g)) {
+  for (const match of source.matchAll(/([\w:.-]+)="([^"]*)"/g)) {
     result[match[1]] = match[2]
       .replaceAll('&amp;', '&').replaceAll('&quot;', '"')
       .replaceAll('&lt;', '<').replaceAll('&gt;', '>')
@@ -26,22 +26,22 @@ function attributes(source) {
 
 function parseOsmXml(xml) {
   const nodes = new Map();
-  for (const match of xml.matchAll(/<node\\b([^>]*?)(?:\\/>|>([\\s\\S]*?)<\\/node>)/g)) {
+  for (const match of xml.matchAll(/<node\b([^>]*?)(?:\/>|>([\s\S]*?)<\/node>)/g)) {
     const attrs = attributes(match[1]);
     nodes.set(attrs.id, [Number(attrs.lon), Number(attrs.lat)]);
   }
   const elements = [];
-  for (const match of xml.matchAll(/<way\\b([^>]*)>([\\s\\S]*?)<\\/way>/g)) {
+  for (const match of xml.matchAll(/<way\b([^>]*)>([\s\S]*?)<\/way>/g)) {
     const attrs = attributes(match[1]);
     const body = match[2];
     const tags = {};
-    for (const tag of body.matchAll(/<tag\\b([^>]*)\\/>/g)) {
+    for (const tag of body.matchAll(/<tag\b([^>]*)\/>/g)) {
       const item = attributes(tag[1]);
       if (item.k) tags[item.k] = item.v || '';
     }
     if (!Object.keys(tags).length) continue;
     const geometry = [];
-    for (const nd of body.matchAll(/<nd\\b([^>]*)\\/>/g)) {
+    for (const nd of body.matchAll(/<nd\b([^>]*)\/>/g)) {
       const ref = attributes(nd[1]).ref;
       const coordinate = nodes.get(ref);
       if (coordinate) geometry.push({ lon: coordinate[0], lat: coordinate[1] });
