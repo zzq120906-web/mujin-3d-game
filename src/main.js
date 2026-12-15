@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import layout from './city-layout.js';
+import { createVectorCity } from './vector-city.js';
 import './style.css';
 
 const $ = (id) => document.getElementById(id);
@@ -15,7 +16,8 @@ const layers = {
   highway: new THREE.Group(),
   trees: new THREE.Group(),
   rail: new THREE.Group(),
-  labels: new THREE.Group()
+  labels: new THREE.Group(),
+  vectors: new THREE.Group()
 };
 
 const scene = new THREE.Scene();
@@ -1098,13 +1100,33 @@ function addClouds() {
 }
 const clouds = addClouds();
 
-function buildScene() {
-  createRoadNetwork();
-  layout.parks.forEach(createParkArea);
-  buildInstancedBuildings();
+async function buildScene() {
+  let vectorStats = null;
+  try {
+    const response = await fetch('/data/sujiatun-city.geojson', { cache: 'no-store' });
+    if (response.ok) {
+      const geojson = await response.json();
+      vectorStats = createVectorCity(THREE, geojson, layers.vectors, {
+        west: layout.coordinateReference.west,
+        north: layout.coordinateReference.north,
+        longitudeMeters: layout.coordinateReference.longitudeMeters,
+        latitudeMeters: layout.coordinateReference.latitudeMeters
+      });
+    }
+  } catch (error) {
+    console.info('Offline vector package not present; using deterministic fallback geometry.', error);
+  }
+
+  const hasVectorBuildings = vectorStats && vectorStats.buildings > 0;
+  const hasVectorRoads = vectorStats && vectorStats.roads > 0;
+  const hasVectorRail = vectorStats && vectorStats.railways > 0;
+  const hasVectorParks = vectorStats && vectorStats.parks > 0;
+  if (!hasVectorRoads) createRoadNetwork();
+  if (!hasVectorParks) layout.parks.forEach(createParkArea);
+  if (!hasVectorBuildings) buildInstancedBuildings();
   createSchool();
   createStation();
-  createRailYard();
+  if (!hasVectorRail) createRailYard();
   createBridge();
   const treeCount = createTrees();
   createCars();
@@ -1112,11 +1134,19 @@ function buildScene() {
   addBoundary();
 
   Object.values(layers).forEach((group) => scene.add(group));
-  $('building-count').textContent = String(generatedBuildingCount + 7);
+  const buildingCount = hasVectorBuildings ? vectorStats.buildings : generatedBuildingCount + 7;
+  const roadCount = hasVectorRoads ? vectorStats.roads : layout.streetsEW.length + layout.streetsNS.length;
+  $('building-count').textContent = String(buildingCount);
   $('tree-count').textContent = String(treeCount);
-  $('road-count').textContent = String(layout.streetsEW.length + layout.streetsNS.length);
-  $('model-note').textContent = '已在浏览器本地生成 ' + (generatedBuildingCount + 7) +
-    ' 个楼体，' + treeCount + ' 株树木。没有在线地图瓦片，也不依赖 Overpass 临时接口。';
+  $('road-count').textContent = String(roadCount);
+  if (vectorStats) {
+    $('model-note').textContent = '已载入本地矢量数据：' + vectorStats.buildings +
+      ' 栋建筑轮廓、' + vectorStats.roads + ' 条道路、' + vectorStats.railways +
+      ' 条铁路、' + vectorStats.parks + ' 处绿地。数据随网站静态部署，不在运行时请求地图服务。';
+    showToast('本地矢量城市数据已载入。');
+  } else {
+    $('model-note').textContent = '本地矢量包尚未安装，当前使用程序化模型。没有在线地图瓦片，也不依赖运行时地图接口。';
+  }
 }
 
 const raycaster = new THREE.Raycaster();
@@ -1298,7 +1328,7 @@ function resize() {
 window.addEventListener('resize', resize, { passive: true });
 
 try {
-  buildScene();
+  await buildScene();
   updateLighting(currentTime);
   $('loading').classList.add('finished');
   showToast('苏家屯三维场景已在本地生成，无需连接地图数据服务。');
