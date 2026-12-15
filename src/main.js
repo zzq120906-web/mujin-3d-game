@@ -564,7 +564,17 @@ function generateCityBuildings() {
             const closeToArterial = (xi % 3 === 0 || zi % 3 === 0);
             const kind = closeToArterial && random() > 0.6 ? 'commercial' :
               (random() > 0.88 ? 'old' : 'residential');
-            addBuildingRecord(cellX + offsetX, cellZ + offsetZ, width, depth, floors, kind, xi * 1000 + zi * 100 + k);
+            const candidateX = cellX + offsetX;
+            const candidateZ = cellZ + offsetZ;
+            const overlapsSurveyedFootprint = importedBuildingBounds.some((bounds) =>
+              candidateX + width / 2 + 5 > bounds.minX &&
+              candidateX - width / 2 - 5 < bounds.maxX &&
+              candidateZ + depth / 2 + 5 > bounds.minZ &&
+              candidateZ - depth / 2 - 5 < bounds.maxZ
+            );
+            if (!overlapsSurveyedFootprint) {
+              addBuildingRecord(candidateX, candidateZ, width, depth, floors, kind, xi * 1000 + zi * 100 + k);
+            }
           }
         }
       }
@@ -597,6 +607,7 @@ function addInstancedSet(parent, geometry, material, records, buildMatrix) {
   return mesh;
 }
 
+let importedBuildingBounds = [];
 let buildingMeshes = [];
 function buildInstancedBuildings() {
   generateCityBuildings();
@@ -1112,6 +1123,7 @@ async function buildScene() {
         longitudeMeters: layout.coordinateReference.longitudeMeters,
         latitudeMeters: layout.coordinateReference.latitudeMeters
       });
+      importedBuildingBounds = vectorStats.buildingBounds || [];
     }
   } catch (error) {
     console.info('Offline vector package not present; using deterministic fallback geometry.', error);
