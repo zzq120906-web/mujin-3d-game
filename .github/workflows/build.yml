@@ -1,4 +1,4 @@
-name: Validate city model build
+name: Validate Sujiatun 3D city build
 
 on:
   push:

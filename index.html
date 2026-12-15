@@ -3,67 +3,88 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#11191d">
-  <meta name="description" content="沈阳市苏家屯区市区三维数字城市模型。">
-  <title>苏家屯 · 三维城市模型</title>
+  <meta name="theme-color" content="#17211f">
+  <meta name="description" content="沈阳市苏家屯区市区自主构建的三维城市模型。">
+  <title>苏家屯 · 自建三维城市模型</title>
 </head>
 <body>
   <div id="app">
-    <div id="map" aria-label="苏家屯三维城市地图"></div>
-    <div class="topbar">
+    <div id="viewport"></div>
+    <header class="topbar">
       <div class="brand">
-        <div class="brand-mark">S</div>
+        <div class="brand-symbol">S</div>
         <div>
-          <div class="brand-title">SUJIATUN <span>3D</span></div>
-          <div class="brand-subtitle">沈阳 · 苏家屯区 / 城市数字模型</div>
+          <div class="brand-name">SUJIATUN <b>3D</b></div>
+          <div class="brand-sub">SHENYANG · LIAONING / DIGITAL CITY MODEL</div>
         </div>
       </div>
-      <div class="top-meta"><span class="live-dot"></span><span id="data-state">正在连接地理数据</span></div>
-    </div>
-    <aside class="side-panel">
-      <div class="eyebrow">PROJECT AREA / 01</div>
-      <h1>苏家屯<br><em>城市实景模型</em></h1>
-      <p class="intro">以真实街道、建筑轮廓和公共空间为基础构建。镜头可自由旋转、倾斜、缩放与漫游。</p>
-      <div class="rule"></div>
-      <div class="stat-grid">
-        <div><span class="stat-label">建模范围</span><strong>城市核心区</strong></div>
-        <div><span class="stat-label">西侧边界</span><strong>G15 沈海高速</strong></div>
-        <div><span class="stat-label">东侧边界</span><strong>苏家屯站</strong></div>
-        <div><span class="stat-label">数据底图</span><strong>OpenStreetMap</strong></div>
+      <div class="top-status"><i></i><span>本地三维场景 · 无地图瓦片</span></div>
+    </header>
+
+    <aside class="left-panel">
+      <div class="eyebrow">CITY RECONSTRUCTION / 01</div>
+      <h1>苏家屯<br><span>三维城市模型</span></h1>
+      <p class="intro">独立生成的城市地面、道路、建筑、铁路、公园与桥梁场景。转动、平移和缩放即可检查城市空间。</p>
+      <div class="facts">
+        <div><small>西侧边界</small><strong>G15 沈海高速</strong></div>
+        <div><small>东侧范围</small><strong>苏家屯站</strong></div>
+        <div><small>北侧范围</small><strong>白松路 / 雪松路小学</strong></div>
+        <div><small>南侧范围</small><strong>金桂路</strong></div>
       </div>
-      <div class="panel-divider"></div>
-      <div class="section-label">图层控制</div>
-      <label class="layer-row"><span><i class="layer-swatch buildings"></i>建筑三维体块</span><input id="toggle-buildings" type="checkbox" checked></label>
-      <label class="layer-row"><span><i class="layer-swatch parks"></i>公园与绿地</span><input id="toggle-parks" type="checkbox" checked></label>
-      <label class="layer-row"><span><i class="layer-swatch trees"></i>绿化树木</span><input id="toggle-trees" type="checkbox" checked></label>
-      <label class="layer-row"><span><i class="layer-swatch roads"></i>道路与高速</span><input id="toggle-roads" type="checkbox" checked></label>
-      <label class="layer-row"><span><i class="layer-swatch rail"></i>铁路与站场</span><input id="toggle-rail" type="checkbox" checked></label>
-      <div class="panel-note" id="model-note">建筑高度优先读取 OSM 标注；缺失高度时按楼层或默认层高估算。</div>
-      <button class="outline-button" id="reset-camera">重置视角 <span>↗</span></button>
+      <div class="section-title">场景图层</div>
+      <label class="switch-row"><span><i class="swatch building"></i>建筑与社区</span><input id="layer-buildings" type="checkbox" checked><b></b></label>
+      <label class="switch-row"><span><i class="swatch road"></i>道路与街道设施</span><input id="layer-roads" type="checkbox" checked><b></b></label>
+      <label class="switch-row"><span><i class="swatch highway"></i>沈海高速与跨线桥</span><input id="layer-highway" type="checkbox" checked><b></b></label>
+      <label class="switch-row"><span><i class="swatch tree"></i>绿植与公园</span><input id="layer-trees" type="checkbox" checked><b></b></label>
+      <label class="switch-row"><span><i class="swatch rail"></i>铁路与苏家屯站</span><input id="layer-rail" type="checkbox" checked><b></b></label>
+      <label class="switch-row"><span><i class="swatch label"></i>道路与地标标注</span><input id="layer-labels" type="checkbox" checked><b></b></label>
+      <div class="divider"></div>
+      <div class="stats">
+        <div><strong id="building-count">—</strong><small>生成建筑</small></div>
+        <div><strong id="tree-count">—</strong><small>场景树木</small></div>
+        <div><strong id="road-count">—</strong><small>道路路段</small></div>
+      </div>
+      <div class="note" id="model-note">当前使用自建三维地面与程序化建筑；道路和地标按公开地名、位置资料重建，普通楼栋不是测绘级逐栋实景模型。</div>
+      <button id="reset-view" class="reset-button">恢复初始视角 <span>↗</span></button>
     </aside>
-    <div class="map-tools">
-      <button class="tool-button" id="zoom-in" aria-label="放大">＋</button>
-      <button class="tool-button" id="zoom-out" aria-label="缩小">－</button>
-      <button class="tool-button" id="north-up" aria-label="恢复正北方向">N</button>
-      <button class="tool-button" id="toggle-fullscreen" aria-label="全屏">⛶</button>
+
+    <div class="right-tools">
+      <button id="zoom-in" title="放大">＋</button>
+      <button id="zoom-out" title="缩小">－</button>
+      <button id="view-top" title="俯视">⌖</button>
+      <button id="view-home" title="初始视角">◇</button>
+      <button id="fullscreen" title="全屏">⛶</button>
     </div>
-    <div class="bottom-panel">
+
+    <section class="time-panel">
       <div class="time-head">
-        <div><div class="eyebrow">SUN & LIGHT / 02</div><div class="time-title">时间与光照</div></div>
-        <div class="time-readout"><strong id="time-value">16:30</strong><span id="time-period">下午 · 斜射光</span></div>
+        <div><div class="eyebrow">SUNLIGHT CONTROL / 02</div><strong>时间与动态光照</strong></div>
+        <div class="time-now"><b id="time-value">16:30</b><span id="time-caption">下午 · 暖色斜射光</span></div>
       </div>
-      <div class="time-slider-wrap"><span>00:00</span><input id="time-slider" type="range" min="0" max="1439" step="10" value="990"><span>24:00</span></div>
+      <div class="slider-line"><span>00:00</span><input id="time-slider" type="range" min="0" max="1439" value="990" step="5"><span>24:00</span></div>
       <div class="time-presets">
-        <button data-time="360">日出 06:00</button><button data-time="720">正午 12:00</button>
-        <button data-time="990" class="selected">下午 16:30</button><button data-time="1110">黄昏 18:30</button>
-        <button data-time="1260">夜晚 21:00</button><button data-time="180">深夜 03:00</button>
+        <button data-time="360">日出 06:00</button>
+        <button data-time="720">正午 12:00</button>
+        <button data-time="990" class="active">下午 16:30</button>
+        <button data-time="1110">黄昏 18:30</button>
+        <button data-time="1260">夜晚 21:00</button>
+        <button data-time="180">深夜 03:00</button>
       </div>
+    </section>
+
+    <div id="loading" class="loading">
+      <div class="loading-spinner"></div>
+      <div><strong>正在生成苏家屯三维场景</strong><span>构建道路、楼栋、绿地与桥梁……</span></div>
     </div>
-    <div class="loading-card" id="loading-card">
-      <div class="loader"></div><div><strong id="loading-title">正在建立城市场景</strong><span id="loading-message">载入地图底图与城市数据……</span></div>
+    <div id="selection" class="selection hidden">
+      <button id="close-selection" aria-label="关闭">×</button>
+      <small>OBJECT INSPECTOR</small>
+      <strong id="selection-name">建筑</strong>
+      <span id="selection-info"></span>
     </div>
-    <div class="toast" id="toast" role="status"></div>
-    <div class="attribution">地图数据 © OpenStreetMap contributors · 建筑轮廓及道路以公开地理数据为基础</div>
+    <div class="orientation"><span>N</span><div></div></div>
+    <div class="footer-note">自建三维场景 / 公开地理与工程资料辅助定位 / 非官方测绘产品</div>
+    <div id="toast" class="toast"></div>
   </div>
   <script type="module" src="/src/main.js"></script>
 </body>
