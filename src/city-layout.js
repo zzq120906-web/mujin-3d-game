@@ -38,9 +38,9 @@ const layout = {
   bridge: {
     name: '雪松路跨线桥',
     startX: -260,
-    endX: 850,
+    endX: 859,
     centerZ: 920,
-    totalLength: 1110,
+    totalLength: 1119,
     mainSpan: 535,
     width: 37,
     deckHeight: 8.25,
@@ -64,11 +64,11 @@ const layout = {
     }
   },
   parks: [
-    { name: '社区口袋公园', x: 495, z: 520, width: 170, depth: 125 },
-    { name: '街角绿地', x: 1510, z: 1710, width: 205, depth: 145 },
-    { name: '迎春湖周边绿地', x: 2445, z: 1010, width: 275, depth: 210, water: true },
-    { name: '社区林荫绿地', x: 790, z: 2130, width: 185, depth: 130 },
-    { name: '南部街心公园', x: 2070, z: 2540, width: 220, depth: 150 }
+    { name: '街旁绿地（示意）', x: 495, z: 520, width: 170, depth: 125 },
+    { name: '社区绿地（示意）', x: 1510, z: 1710, width: 205, depth: 145 },
+    { name: '水景绿地（示意）', x: 2445, z: 1010, width: 275, depth: 210, water: true },
+    { name: '林荫绿地（示意）', x: 790, z: 2130, width: 185, depth: 130 },
+    { name: '南部绿地（示意）', x: 2070, z: 2540, width: 220, depth: 150 }
   ]
 };
 
