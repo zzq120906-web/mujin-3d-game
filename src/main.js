@@ -2,7 +2,7 @@ import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './style.css';
 
-const BOUNDS = { west: 123.3200, south: 41.6450, east: 123.3575, north: 41.6740 };
+const BOUNDS = { west: 123.3200, south: 41.6450, east: 123.354298, north: 41.6740 };
 const HOME = { center: [123.3392, 41.6598], zoom: 14.45, pitch: 58, bearing: -18 };
 const $ = (id) => document.getElementById(id);
 const loadingCard = $('loading-card');
@@ -293,6 +293,14 @@ function addCityLayers() {
   updateLayerVisibility();
 }
 
+loadingCard.addEventListener('click', () => {
+  if (!loadingCard.classList.contains('error-state')) return;
+  loadingCard.classList.remove('error-state');
+  loadingCard.querySelector('.loader').classList.remove('paused');
+  loadingCard.querySelector('.loader').removeAttribute('aria-hidden');
+  loadOSMData();
+});
+
 function addReferenceMarkers() {
   const markerData = [
     { title: '苏家屯站', subtitle: '东侧范围参考点', coordinates: [123.354298, 41.662530], className: 'station-marker' },
@@ -459,12 +467,6 @@ async function loadOSMData() {
   loadingCard.querySelector('.loader').classList.add('paused');
   loadingCard.querySelector('.loader').setAttribute('aria-hidden', 'true');
   loadingCard.classList.add('error-state');
-  loadingCard.addEventListener('click', () => {
-    loadingCard.classList.remove('error-state');
-    loadingCard.querySelector('.loader').classList.remove('paused');
-    loadingCard.querySelector('.loader').removeAttribute('aria-hidden');
-    loadOSMData();
-  }, { once: true });
   console.error('Unable to load OSM features:', lastError);
 }
 map.on('load', () => {
