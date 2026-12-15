@@ -12,7 +12,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a111c);
 scene.fog = new THREE.Fog(0x182433, 58, 158);
 
-const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 260);
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 260);
 const cameraHome = new THREE.Vector3(1.0, 1.72, 14.5);
 const lookHome = new THREE.Vector3(1.8, 1.15, -42);
 camera.position.copy(cameraHome);
