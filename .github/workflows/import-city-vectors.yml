@@ -1,0 +1,32 @@
+name: Import Sujiatun offline vector data
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'public/data/sujiatun-city.geojson'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-vectors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download and convert local vector features
+        run: node scripts/fetch-city-vectors.mjs
+      - name: Commit offline vector package
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/sujiatun-city.geojson
+          git commit -m "Import Sujiatun offline city vector data" || echo "No vector data changes"
+          git push
