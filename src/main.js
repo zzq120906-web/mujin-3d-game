@@ -56,13 +56,37 @@ const world=new THREE.Group();scene.add(world);
 function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function beam(parent,a,b,r,material){const dir=new THREE.Vector3().subVectors(b,a);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,dir.length(),8),material);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());m.castShadow=true;parent.add(m);return m}
 const windTargets=[];
+function makeLeafTexture(){
+  const c=document.createElement('canvas');c.width=128;c.height=256;
+  const g=c.getContext('2d');g.clearRect(0,0,128,256);
+  g.beginPath();g.moveTo(64,250);g.bezierCurveTo(10,184,2,72,64,7);g.bezierCurveTo(126,72,118,184,64,250);g.closePath();
+  const grad=g.createLinearGradient(64,250,64,5);grad.addColorStop(0,'#274b2b');grad.addColorStop(.42,'#527c43');grad.addColorStop(1,'#78945a');
+  g.fillStyle=grad;g.fill();
+  g.save();g.clip();
+  for(let i=0;i<420;i++){
+    const x=Math.random()*128,y=12+Math.random()*230;
+    g.fillStyle=Math.random()>.5?'rgba(220,235,165,.10)':'rgba(12,35,18,.09)';
+    g.fillRect(x,y,1+Math.random()*2,1+Math.random()*5);
+  }
+  g.strokeStyle='rgba(215,230,174,.62)';g.lineWidth=1.5;g.beginPath();g.moveTo(64,248);g.quadraticCurveTo(60,120,64,10);g.stroke();
+  for(let y=42;y<226;y+=18){
+    const t=(y-10)/240,w=42*Math.sin(Math.PI*t);
+    g.strokeStyle='rgba(205,224,158,.30)';g.lineWidth=.75;
+    g.beginPath();g.moveTo(64,y);g.quadraticCurveTo(64-w*.55,y-7,64-w,y-18);g.stroke();
+    g.beginPath();g.moveTo(64,y);g.quadraticCurveTo(64+w*.55,y-7,64+w,y-18);g.stroke();
+  }
+  g.restore();
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return tex;
+}
+const leafTexture=makeLeafTexture();
 const leafGeo=new THREE.BufferGeometry();
 leafGeo.setAttribute('position',new THREE.Float32BufferAttribute([
   0,0,0, -.13,.20,.025, 0,.52,.065, .13,.20,.025, 0,.22,.095
 ],3));
+leafGeo.setAttribute('uv',new THREE.Float32BufferAttribute([.5,0,.02,.4,.5,1,.98,.4,.5,.48],2));
 leafGeo.setIndex([0,1,4,1,2,4,2,3,4,3,0,4]);
 leafGeo.computeVertexNormals();
-const leafMaterial=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.88,side:THREE.DoubleSide});
+const leafMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:leafTexture,vertexColors:true,transparent:true,alphaTest:.12,roughness:.88,side:THREE.DoubleSide});
 leafMaterial.onBeforeCompile=shader=>{
   shader.uniforms.uForestTime={value:0};
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uForestTime;');
@@ -149,18 +173,22 @@ box(cabin,10.5,.7,8.2,stone,0,.35,0);
 box(cabin,.22,3.5,7.5,plaster,-4.79,2.35,0);
 box(cabin,.22,3.5,7.5,plaster,4.79,2.35,0);
 box(cabin,9.35,3.5,.22,plaster,0,2.35,-3.64);
-// front facade lower wall panels
-box(cabin,2.1,2.15,.22,plaster,-3.95,1.9,3.64);
-box(cabin,2.1,2.15,.22,plaster,3.95,1.9,3.64);
-box(cabin,1.25,1.35,.22,plaster,-1.55,1.5,3.64);
-box(cabin,1.25,1.35,.22,plaster,1.55,1.5,3.64);
-// upper facade above door and windows
-box(cabin,1.8,.72,.22,plaster,0,3.76,3.64);
-box(cabin,1.45,.72,.22,plaster,-3,3.76,3.64);
-box(cabin,1.45,.72,.22,plaster,3,3.76,3.64);
+// Front wall is built around the actual door and window openings, not across them.
+box(cabin,1.1,3.25,.28,plaster,-4.45,2.38,3.66);
+box(cabin,1.1,3.25,.28,plaster,4.45,2.38,3.66);
+box(cabin,1.32,3.25,.28,plaster,-1.44,2.38,3.66);
+box(cabin,1.32,3.25,.28,plaster,1.44,2.38,3.66);
+box(cabin,1.8,.85,.28,plaster,-3,1.125,3.66);
+box(cabin,1.8,.85,.28,plaster,3,1.125,3.66);
+// Continuous upper lintel ties the façade together above the openings.
+box(cabin,9.45,.62,.28,plaster,0,3.75,3.66);
 box(cabin,10.1,.22,7.8,woodDark,0,.82,0);
 for(const x of [-4.7,4.7])for(const z of [-3.55,3.55])box(cabin,.25,3.9,.25,woodDark,x,2.5,z);
-for(const z of [-3.65,3.65]){for(const x of [-3.2,0,3.2])box(cabin,.18,3.8,.18,wood,x,2.5,z);box(cabin,10,.22,.22,woodDark,0,4.1,z)}
+// Rear timber posts remain visible; the front posts sit beside openings, never through them.
+for(const x of [-3.2,0,3.2])box(cabin,.18,3.8,.18,wood,x,2.5,-3.65);
+box(cabin,10,.22,.22,woodDark,0,4.1,-3.65);
+box(cabin,10,.22,.22,woodDark,0,4.1,3.65);
+for(const x of [-4.7,4.7])box(cabin,.16,3.7,.16,woodDark,x,2.45,3.65);
 // pitched roof planes
 roofPlane(cabin,[new THREE.Vector3(-5.6,4.25,-4.25),new THREE.Vector3(0,7.35,-4.25),new THREE.Vector3(0,7.35,4.25),new THREE.Vector3(-5.6,4.25,4.25)],roofMat);
 roofPlane(cabin,[new THREE.Vector3(0,7.35,-4.25),new THREE.Vector3(5.6,4.25,-4.25),new THREE.Vector3(5.6,4.25,4.25),new THREE.Vector3(0,7.35,4.25)],roofMat);
