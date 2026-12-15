@@ -573,6 +573,7 @@ function addInstancedSet(parent, geometry, material, records, buildMatrix) {
   const mesh = new THREE.InstancedMesh(geometry, material, records.length);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
+  mesh.userData.records = records;
   mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
   const dummy = new THREE.Object3D();
   records.forEach((record, index) => {
@@ -777,8 +778,10 @@ function createBridge() {
   const railMat = new THREE.MeshStandardMaterial({ color: 0x777f7b, metalness: 0.65, roughness: 0.38 });
 
   const start = bridge.startX;
-  const rampUpEnd = 355;
-  const mainEnd = 820;
+  // The bridge deck reaches full clearance before crossing the G15 corridor.
+  // The 535 m bridge body is kept level; the approach ramps sit outside this span.
+  const rampUpEnd = 80;
+  const mainEnd = rampUpEnd + bridge.mainSpan;
   const end = bridge.endX;
 
   function deckSegment(x1, x2, y1, y2) {
@@ -787,7 +790,7 @@ function createBridge() {
     const deck = addBox(layers.highway, (x1 + x2) / 2, (y1 + y2) / 2, z,
       length, 1.35, width, deckMat, true, true);
     deck.rotation.z = angle;
-    const underside = addBox(layers.highway, (x1 + x2) / 2, (y1 + y2) / 2 - 1.1, z,
+    const underside = addBox(layers.highway, (x1 + x2) / 2, (y1 + y2) / 2 - 1.04, z,
       length, 0.72, width - 3, concreteMat, true, true);
     underside.rotation.z = angle;
   }
@@ -806,6 +809,7 @@ function createBridge() {
     }
   }
 
+  // Realistic six-lane deck: two-way motor lanes plus non-motor/walking margins.
   const marking = new THREE.MeshStandardMaterial({ color: 0xe8e1d0, roughness: 0.6 });
   for (let x = start + 18; x < end - 12; x += 22) {
     addBox(layers.highway, x, bridge.deckHeight + 0.72, z, 10, 0.025, 0.18, marking, false, false);
@@ -817,13 +821,13 @@ function createBridge() {
       end - start - 20, 0.05, 4.2, new THREE.MeshStandardMaterial({ color: 0x777f71, roughness: 0.9 }), false, false);
   }
 
-  const piers = [220, 300, 720, 800];
-  piers.forEach((x) => {
-    if (x > 320 && x < 540) return;
-    makeVasePier(x, z, bridge.deckHeight - 1.9);
+  // Flower-vase piers support the bridge body outside the highway and canal clear zones.
+  const pierXs = [165, 290, 520, 680];
+  pierXs.forEach((x) => {
+    makeVasePier(x, z, bridge.deckHeight - 1.3);
+    addBox(layers.highway, x, bridge.deckHeight - 0.78, z, 18, 0.78, width + 1.8,
+      concreteMat, true, true);
   });
-  makeVasePier(690, z - 6, bridge.deckHeight - 1.9);
-  makeVasePier(690, z + 6, bridge.deckHeight - 1.9);
 
   const name = makeSprite('雪松路跨线桥 · 双向六车道', 185, 20, {
     background: 'rgba(38,48,46,0.93)', border: '#d5b47e', color: '#f4ead7', fontSize: 34
@@ -1078,11 +1082,12 @@ renderer.domElement.addEventListener('pointerup', (event) => {
     title = object.userData.name;
     detail = object.userData.info || '场景地标';
   } else if (object.isInstancedMesh && hit.instanceId !== undefined) {
-    const record = buildingData[hit.instanceId % Math.max(1, buildingData.length)];
+    const record = object.userData.records?.[hit.instanceId] || null;
     if (record) {
       title = record.kind === 'commercial' ? '沿街商业建筑' :
         record.kind === 'old' ? '老旧社区楼栋' : '居住建筑';
-      detail = record.floors + ' 层 · 模型估算高度约 ' + record.height.toFixed(1) + ' 米';
+      detail = record.floors + ' 层 · 模型估算高度约 ' + record.height.toFixed(1) +
+        ' 米 · 占地约 ' + Math.round(record.width) + ' × ' + Math.round(record.depth) + ' 米';
     }
   }
   $('selection-name').textContent = title;
