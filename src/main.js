@@ -1130,12 +1130,13 @@ async function buildScene() {
   }
 
   const hasVectorBuildings = vectorStats && vectorStats.buildings > 0;
+  const vectorBuildingCoverageSufficient = hasVectorBuildings && vectorStats.buildings >= 650;
   const hasVectorRoads = vectorStats && vectorStats.roads > 0;
   const hasVectorRail = vectorStats && vectorStats.railways > 0;
   const hasVectorParks = vectorStats && vectorStats.parks > 0;
   if (!hasVectorRoads) createRoadNetwork();
   if (!hasVectorParks) layout.parks.forEach(createParkArea);
-  if (!hasVectorBuildings) buildInstancedBuildings();
+  if (!vectorBuildingCoverageSufficient) buildInstancedBuildings();
   createSchool();
   createStation();
   if (!hasVectorRail) createRailYard();
@@ -1146,15 +1147,15 @@ async function buildScene() {
   addBoundary();
 
   Object.values(layers).forEach((group) => scene.add(group));
-  const buildingCount = hasVectorBuildings ? vectorStats.buildings : generatedBuildingCount + 7;
+  const buildingCount = vectorBuildingCoverageSufficient ? vectorStats.buildings : generatedBuildingCount + (hasVectorBuildings ? vectorStats.buildings : 0) + 7;
   const roadCount = hasVectorRoads ? vectorStats.roads : layout.streetsEW.length + layout.streetsNS.length;
   $('building-count').textContent = String(buildingCount);
   $('tree-count').textContent = String(treeCount);
   $('road-count').textContent = String(roadCount);
   if (vectorStats) {
     $('model-note').textContent = '已载入本地矢量数据：' + vectorStats.buildings +
-      ' 栋建筑轮廓、' + vectorStats.roads + ' 条道路、' + vectorStats.railways +
-      ' 条铁路、' + vectorStats.parks + ' 处绿地。数据随网站静态部署，不在运行时请求地图服务。';
+      ' 栋实测建筑轮廓、' + vectorStats.roads + ' 条道路、' + vectorStats.railways +
+      ' 条铁路、' + vectorStats.parks + ' 处绿地。建筑数据覆盖不足的街区由程序化楼体补齐，已避开实测建筑轮廓；数据随网站静态部署，不在运行时请求地图服务。';
     showToast('本地矢量城市数据已载入。');
   } else {
     $('model-note').textContent = '本地矢量包尚未安装，当前使用程序化模型。没有在线地图瓦片，也不依赖运行时地图接口。';
