@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+// Module-scope pond state: shared by scene construction and the render loop.
+let koi = [];
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -159,7 +161,7 @@ const waterMirror=new Reflector(waterGeo,{clipBias:.003,textureWidth:isTouchDevi
 const waterTint=new THREE.Mesh(new THREE.PlaneGeometry(12,48,1,1),new THREE.MeshPhysicalMaterial({color:0x496b65,roughness:.16,metalness:.12,transparent:true,opacity:.22,clearcoat:1,clearcoatRoughness:.08,side:THREE.DoubleSide}));waterTint.rotation.x=-Math.PI/2;waterTint.position.set(-13,.031,2);waterTint.receiveShadow=true;world.add(waterTint);
 
  // Koi and water lilies. Keep fish state in this scope because the render loop animates it.
- const koi=[];
+ koi.length=0;
  for(let i=0;i<5;i++){
    const fish=new THREE.Group();
    const body=new THREE.Mesh(new THREE.SphereGeometry(.22,14,10),new THREE.MeshStandardMaterial({color:i%2?0xe9e1ca:0xc56b3d,roughness:.38,metalness:.02}));
