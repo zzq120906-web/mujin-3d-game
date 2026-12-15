@@ -27,11 +27,13 @@ const sun=new THREE.DirectionalLight(0xffd5a0,3.2);sun.position.set(-18,27,13);s
 const fill=new THREE.DirectionalLight(0x9aafbd,.6);fill.position.set(15,12,-15);scene.add(fill);
 // Procedural physically-based surface maps generated locally
 function makeSurfaceTexture(kind,base,seed=1){
- const canvas=document.createElement('canvas');canvas.width=canvas.height=512;const ctx=canvas.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,512,512);
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=512;const ctx=canvas.getContext('2d');
+ // Avoid Safari/iOS native fillRect argument failures in some WebKit builds.
+ const paintRect=(x,y,w,h)=>{ctx.beginPath();ctx.rect(x,y,w,h);ctx.fill()};ctx.fillStyle=base;paintRect(0,0,512,512);
  let n=seed;const rand=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296};
  if(kind==='wood'){for(let i=0;i<1800;i++){const y=rand()*512,x=rand()*512,w=18+rand()*180;ctx.strokeStyle=rand()>.5?'rgba(26,15,8,.12)':'rgba(230,190,135,.10)';ctx.lineWidth=.5+rand()*2;ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+w*.3,y-3,x+w*.7,y+3,x+w,y+(rand()-.5)*5);ctx.stroke()}for(let i=0;i<18;i++){const x=rand()*512,y=rand()*512;ctx.strokeStyle='rgba(20,12,7,.16)';ctx.lineWidth=1+rand()*2;ctx.beginPath();ctx.ellipse(x,y,3+rand()*9,1+rand()*3,rand()*3,0,Math.PI*2);ctx.stroke()}}
- else if(kind==='stone'||kind==='roof'){for(let i=0;i<15000;i++){const v=rand(),a=rand()*.2;ctx.fillStyle=v>.5?'rgba(230,230,215,'+a+')':'rgba(10,12,12,'+a+')';const sz=1+rand()*5;ctx.fillRect(rand()*512,rand()*512,sz,sz)}if(kind==='roof'){for(let y=0;y<512;y+=64){ctx.strokeStyle='rgba(5,8,9,.35)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(512,y);ctx.stroke();for(let x=(y%128?0:32);x<512;x+=64){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+64);ctx.stroke()}}}}
- else {for(let i=0;i<22000;i++){const a=rand()*.09;ctx.fillStyle=rand()>.5?'rgba(255,244,220,'+a+')':'rgba(40,31,22,'+a+')';ctx.fillRect(rand()*512,rand()*512,1+rand()*3)}}
+ else if(kind==='stone'||kind==='roof'){for(let i=0;i<15000;i++){const v=rand(),a=rand()*.2;ctx.fillStyle=v>.5?'rgba(230,230,215,'+a+')':'rgba(10,12,12,'+a+')';const sz=1+rand()*5;paintRect(rand()*512,rand()*512,sz,sz)}if(kind==='roof'){for(let y=0;y<512;y+=64){ctx.strokeStyle='rgba(5,8,9,.35)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(512,y);ctx.stroke();for(let x=(y%128?0:32);x<512;x+=64){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+64);ctx.stroke()}}}}
+ else {for(let i=0;i<22000;i++){const a=rand()*.09;ctx.fillStyle=rand()>.5?'rgba(255,244,220,'+a+')':'rgba(40,31,22,'+a+')';paintRect(rand()*512,rand()*512,1+rand()*3)}}
  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return tex;
 }
 const woodTex=makeSurfaceTexture('wood','#493322',17),lightWoodTex=makeSurfaceTexture('wood','#805b39',31),plasterTex=makeSurfaceTexture('plaster','#b39b75',43),stoneTex=makeSurfaceTexture('stone','#55584d',57),slateTex=makeSurfaceTexture('roof','#292e2c',71);
