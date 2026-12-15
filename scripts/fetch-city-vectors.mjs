@@ -13,32 +13,67 @@ const query = `[out:json][timeout:90];(
   way["natural"~"water|wood|grassland"](${bboxString});
 );out geom;`;
 
-const endpoints = [
-  'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
-  'https://overpass.private.coffee/api/interpreter'
-];
+function attributes(source) {
+  const result = {};
+  for (const match of source.matchAll(/([\\w:.-]+)="([^"]*)"/g)) {
+    result[match[1]] = match[2]
+      .replaceAll('&amp;', '&').replaceAll('&quot;', '"')
+      .replaceAll('&lt;', '<').replaceAll('&gt;', '>')
+      .replaceAll('&apos;', "'");
+  }
+  return result;
+}
+
+function parseOsmXml(xml) {
+  const nodes = new Map();
+  for (const match of xml.matchAll(/<node\\b([^>]*?)(?:\\/>|>([\\s\\S]*?)<\\/node>)/g)) {
+    const attrs = attributes(match[1]);
+    nodes.set(attrs.id, [Number(attrs.lon), Number(attrs.lat)]);
+  }
+  const elements = [];
+  for (const match of xml.matchAll(/<way\\b([^>]*)>([\\s\\S]*?)<\\/way>/g)) {
+    const attrs = attributes(match[1]);
+    const body = match[2];
+    const tags = {};
+    for (const tag of body.matchAll(/<tag\\b([^>]*)\\/>/g)) {
+      const item = attributes(tag[1]);
+      if (item.k) tags[item.k] = item.v || '';
+    }
+    if (!Object.keys(tags).length) continue;
+    const geometry = [];
+    for (const nd of body.matchAll(/<nd\\b([^>]*)\\/>/g)) {
+      const ref = attributes(nd[1]).ref;
+      const coordinate = nodes.get(ref);
+      if (coordinate) geometry.push({ lon: coordinate[0], lat: coordinate[1] });
+    }
+    if (geometry.length >= 2) elements.push({ type: 'way', id: Number(attrs.id), tags, geometry });
+  }
+  return { elements };
+}
+
+const osmUrl = 'https://api.openstreetmap.org/api/0.6/map?bbox=' +
+  [bbox.west, bbox.south, bbox.east, bbox.north].join(',');
 let payload = null;
 let lastError = null;
-for (const endpoint of endpoints) {
+for (let attempt = 1; attempt <= 3; attempt++) {
   try {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded;charset=UTF-8', 'user-agent': 'Sujiatun3DCity/1.0 (static vector import)' },
-      body: new URLSearchParams({ data: query }),
+    const response = await fetch(osmUrl, {
+      headers: { 'user-agent': 'Sujiatun3DCity/1.0 (offline vector import; contact via GitHub repository)' },
       signal: AbortSignal.timeout(110000)
     });
-    if (!response.ok) throw new Error(endpoint + ' returned HTTP ' + response.status);
-    payload = await response.json();
-    if (!Array.isArray(payload.elements)) throw new Error('Overpass returned no elements array');
-    console.log('Fetched ' + payload.elements.length + ' OSM elements from ' + endpoint);
+    if (!response.ok) throw new Error('OpenStreetMap API returned HTTP ' + response.status);
+    const xml = await response.text();
+    if (!xml.includes('<osm')) throw new Error('OpenStreetMap API returned an unexpected response');
+    payload = parseOsmXml(xml);
+    console.log('Fetched ' + payload.elements.length + ' tagged ways from OpenStreetMap API');
     break;
   } catch (error) {
     lastError = error;
-    console.warn(String(error));
+    console.warn('OSM API attempt ' + attempt + ': ' + String(error));
+    await new Promise(resolve => setTimeout(resolve, attempt * 5000));
   }
 }
-if (!payload) throw new Error('All Overpass mirrors failed: ' + String(lastError));
+if (!payload) throw new Error('OpenStreetMap API failed after retries: ' + String(lastError));
 
 const features = [];
 for (const element of payload.elements) {
