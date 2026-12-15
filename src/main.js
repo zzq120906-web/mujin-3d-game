@@ -140,7 +140,7 @@ for(let i=0;i<17;i++){const z=9+i*.9,x=-.5+Math.sin(i*.48)*1.1;const p=new THREE
 const waterGeo=new THREE.PlaneGeometry(12,48,1,1);
 // iOS Safari-safe water surface: avoid the Reflector render-target/shader path,
 // which can fail on some mobile WebGL implementations during the first frame.
-const waterTint=new THREE.Mesh(new THREE.MeshPhysicalMaterial({color:0x526e68,roughness:.24,metalness:.08,transparent:true,opacity:.78,clearcoat:.65,clearcoatRoughness:.12,side:THREE.DoubleSide}),waterGeo);waterTint.rotation.x=-Math.PI/2;waterTint.position.set(-13,.018,2);waterTint.receiveShadow=true;world.add(waterTint);
+const waterTint=new THREE.Mesh(waterGeo,new THREE.MeshPhysicalMaterial({color:0x526e68,roughness:.24,metalness:.08,transparent:true,opacity:.78,clearcoat:.65,clearcoatRoughness:.12,side:THREE.DoubleSide}));waterTint.rotation.x=-Math.PI/2;waterTint.position.set(-13,.018,2);waterTint.receiveShadow=true;world.add(waterTint);
 for(let i=0;i<42;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+Math.random()*.7,0),mat(i%2?0x4c5145:0x666456));rock.position.set(-13+(Math.random()-.5)*8,.1, -20+Math.random()*44);rock.scale.y=.5;rock.castShadow=true;rock.receiveShadow=true;world.add(rock)}
 // forest ring with varied tree sizes and species
 for(let i=0;i<110;i++){const a=Math.random()*Math.PI*2,r=18+Math.random()*30;tree(Math.cos(a)*r,Math.sin(a)*r,.75+Math.random()*1.25,Math.random()>.65?1:0)}
