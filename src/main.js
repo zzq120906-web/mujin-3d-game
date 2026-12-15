@@ -667,44 +667,101 @@ function createSchool() {
 
 function createStation() {
   const station = layout.landmarks.station;
-  const x = station.x;
+  const baseX = Math.min(station.x, W - 88);
   const z = station.z;
-  const baseX = Math.min(x, W - 88);
-  addPlot(baseX, z, 220, 150, 0x99958a);
+  addPlot(baseX, z, 220, 170, 0x99958a);
 
-  const main = addBox(layers.buildings, baseX, 9, z + 35, 135, 18, 48, landmarkMaterials.station, true, true);
-  main.userData = { name: '苏家屯站', info: '枫杨路1号 · 车站主体模型' };
-  addBox(layers.buildings, baseX, 19, z + 35, 48, 22, 38, landmarkMaterials.sign, true, true);
-  addBox(layers.buildings, baseX, 7, z + 4, 112, 2.8, 14, landmarkMaterials.sign, false, true);
+  const hall = addBox(layers.buildings, baseX, 9, z + 35, 135, 18, 48,
+    landmarkMaterials.station, true, true);
+  hall.userData = { name: '苏家屯站', info: '枫杨路1号 · 站房外观参考实景照片复刻' };
+
+  // Long, symmetrical beige station hall with a glazed entrance frontage.
+  const entranceGlass = new THREE.MeshPhysicalMaterial({
+    color: 0x52717b, roughness: 0.22, metalness: 0.18,
+    clearcoat: 0.72, clearcoatRoughness: 0.18, transparent: true, opacity: 0.92
+  });
+  addBox(layers.buildings, baseX, 9.2, z + 59.35, 106, 12.2, 0.48, entranceGlass, true, true);
+  const doorFrame = new THREE.MeshStandardMaterial({ color: 0x5a625f, metalness: 0.55, roughness: 0.42 });
   for (let i = -4; i <= 4; i++) {
-    addBox(layers.buildings, baseX + i * 13, 5.8, z + 3, 1.2, 8, 1.2,
-      new THREE.MeshStandardMaterial({ color: 0xddd3be, roughness: 0.6 }), true, true);
+    addBox(layers.buildings, baseX + i * 12.2, 8.5, z + 59.75, 0.34, 11.2, 0.3, doorFrame, false, false);
   }
-  const tower = addBox(layers.buildings, baseX, 34, z + 32, 27, 34, 26, landmarkMaterials.sign, true, true);
-  tower.userData = { name: '苏家屯站钟楼', info: '车站中部钟楼地标' };
+  addBox(layers.buildings, baseX, 16.0, z + 59.68, 108, 0.38, 0.34, landmarkMaterials.sign, false, false);
 
-  const clockFace = new THREE.Mesh(new THREE.CircleGeometry(5.3, 32), new THREE.MeshStandardMaterial({
-    color: 0x263d53, roughness: 0.6, metalness: 0.15, emissive: 0x101e2b
+  // Central clock tower and the two tall vertical wings visible in station photographs.
+  const tower = addBox(layers.buildings, baseX, 34, z + 35, 27, 34, 26,
+    landmarkMaterials.sign, true, true);
+  tower.userData = { name: '苏家屯站钟楼', info: '站房中央高钟楼，按公开实景外观重建' };
+  for (const side of [-1, 1]) {
+    const wing = addBox(layers.buildings, baseX + side * 31, 34, z + 48.0,
+      10, 35, 3.2, landmarkMaterials.sign, true, true);
+    wing.userData = { name: '苏家屯站立面塔墙', info: '站房左右对称的竖向立面构件' };
+    addBox(layers.buildings, baseX + side * 31, 52, z + 48.0,
+      13.5, 1.0, 3.8, landmarkMaterials.station, false, true);
+  }
+
+  const clockFace = new THREE.Mesh(new THREE.CircleGeometry(5.8, 40), new THREE.MeshStandardMaterial({
+    color: 0x23435a, roughness: 0.48, metalness: 0.12,
+    emissive: 0x102536, side: THREE.DoubleSide
   }));
-  clockFace.position.set(baseX, 35.5, z + 18.65);
-  clockFace.rotation.x = -0.15;
+  clockFace.position.set(baseX, 41.2, z + 49.45);
   layers.buildings.add(clockFace);
-  const clockHand = addBox(layers.buildings, baseX, 36, z + 18.45, 0.22, 4.2, 0.22,
-    new THREE.MeshStandardMaterial({ color: 0xe9e2cf }), false, false);
-  clockHand.rotation.z = -0.3;
+  const clockRim = new THREE.Mesh(new THREE.TorusGeometry(5.95, 0.34, 8, 40), new THREE.MeshStandardMaterial({
+    color: 0xd7c9af, metalness: 0.58, roughness: 0.38
+  }));
+  clockRim.position.set(baseX, 41.2, z + 49.55);
+  layers.buildings.add(clockRim);
+  const clockHandMaterial = new THREE.MeshStandardMaterial({ color: 0xf1e7d3 });
+  const hourHand = addBox(layers.buildings, baseX, 41.6, z + 49.75, 0.22, 3.0, 0.12, clockHandMaterial, false, false);
+  hourHand.rotation.z = -0.42;
+  const minuteHand = addBox(layers.buildings, baseX + 0.55, 42.0, z + 49.78, 1.35, 0.18, 0.12, clockHandMaterial, false, false);
+  minuteHand.rotation.z = 0.22;
+
+  // A curved entrance canopy, using an extruded arch rather than a flat rectangular slab.
+  const canopyShape = new THREE.Shape();
+  canopyShape.moveTo(-27, 0);
+  canopyShape.lineTo(27, 0);
+  canopyShape.lineTo(27, 3.5);
+  canopyShape.quadraticCurveTo(0, 12, -27, 3.5);
+  canopyShape.lineTo(-27, 0);
+  const canopyGeometry = new THREE.ExtrudeGeometry(canopyShape, {
+    depth: 3.4, bevelEnabled: true, bevelSegments: 2, steps: 1,
+    bevelSize: 0.22, bevelThickness: 0.16
+  });
+  const canopy = new THREE.Mesh(canopyGeometry, new THREE.MeshStandardMaterial({
+    color: 0x858b88, roughness: 0.48, metalness: 0.35
+  }));
+  canopy.position.set(baseX, 12.4, z + 60.1);
+  canopy.castShadow = true;
+  canopy.receiveShadow = true;
+  layers.buildings.add(canopy);
+
+  const stairMaterial = new THREE.MeshStandardMaterial({ color: 0xb8b4a8, roughness: 0.9 });
+  for (let step = 0; step < 5; step++) {
+    addBox(layers.buildings, baseX, 0.35 + step * 0.28, z + 63.0 + step * 2.0,
+      75 - step * 2.0, 0.55, 2.4, stairMaterial, false, true);
+  }
 
   const stationSign = makeSprite('苏家屯站', 94, 21, {
-    background: 'rgba(100,55,44,0.96)', border: '#d8c7a7', color: '#f6e8d0', fontSize: 46
+    background: 'rgba(126,48,38,0.97)', border: '#e2d1b5', color: '#fff0d8', fontSize: 46
   });
-  stationSign.position.set(baseX, 24.5, z + 9);
+  stationSign.position.set(baseX, 22.5, z + 65.0);
   layers.labels.add(stationSign);
+  const ticketSign = makeSprite('售票室', 32, 9, {
+    background: 'rgba(112,68,48,0.91)', border: '#d9c8ac', color: '#f4e8d8', fontSize: 30
+  });
+  ticketSign.position.set(baseX + 55, 12, z + 60.0);
+  layers.labels.add(ticketSign);
 
+  // Four platforms, multiple tracks, overhead catenary poles and canopy roofs.
+  const platformMat = new THREE.MeshStandardMaterial({ color: 0xa8a79e, roughness: 0.9 });
+  const canopyMat = new THREE.MeshStandardMaterial({ color: 0x777d79, roughness: 0.72, metalness: 0.18 });
   for (let i = 0; i < 4; i++) {
     const platformZ = z - 35 - i * 23;
-    addBox(layers.rail, baseX - 70, 0.24, platformZ, 125, 0.45, 11,
-      new THREE.MeshStandardMaterial({ color: 0xa8a79e, roughness: 0.9 }), false, true);
-    addBox(layers.rail, baseX - 70, 5.3, platformZ, 126, 0.35, 7,
-      new THREE.MeshStandardMaterial({ color: 0x767d7a, roughness: 0.7, metalness: 0.15 }), false, true);
+    addBox(layers.rail, baseX - 70, 0.24, platformZ, 125, 0.45, 11, platformMat, false, true);
+    addBox(layers.rail, baseX - 70, 5.3, platformZ, 126, 0.35, 7, canopyMat, false, true);
+    for (let x = baseX - 125; x < baseX - 10; x += 18) {
+      addBox(layers.rail, x, 3.0, platformZ, 0.24, 5.5, 0.24, poleMaterial, false, false);
+    }
   }
   const label = makeSprite('苏家屯站 / 铁路枢纽', 145, 18, {
     background: 'rgba(30,42,43,0.88)', border: '#c6ac84', color: '#efe4d3', fontSize: 33
