@@ -18,8 +18,19 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.
 const hemi=new THREE.HemisphereLight(0xc8d3c7,0x29251d,1.25);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffd5a0,3.2);sun.position.set(-18,27,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35;sun.shadow.bias=-.00015;scene.add(sun);
 const fill=new THREE.DirectionalLight(0x9aafbd,.6);fill.position.set(15,12,-15);scene.add(fill);
+// Procedural physically-based surface maps generated locally
+function makeSurfaceTexture(kind,base,seed=1){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=512;const ctx=canvas.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,512,512);
+ let n=seed;const rand=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296};
+ if(kind==='wood'){for(let i=0;i<1800;i++){const y=rand()*512,x=rand()*512,w=18+rand()*180;ctx.strokeStyle=rand()>.5?'rgba(26,15,8,.12)':'rgba(230,190,135,.10)';ctx.lineWidth=.5+rand()*2;ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+w*.3,y-3,x+w*.7,y+3,x+w,y+(rand()-.5)*5);ctx.stroke()}for(let i=0;i<18;i++){const x=rand()*512,y=rand()*512;ctx.strokeStyle='rgba(20,12,7,.16)';ctx.lineWidth=1+rand()*2;ctx.beginPath();ctx.ellipse(x,y,3+rand()*9,1+rand()*3,rand()*3,0,Math.PI*2);ctx.stroke()}}
+ else if(kind==='stone'||kind==='roof'){for(let i=0;i<15000;i++){const v=rand(),a=rand()*.2;ctx.fillStyle=v>.5?'rgba(230,230,215,'+a+')':'rgba(10,12,12,'+a+')';const sz=1+rand()*5;ctx.fillRect(rand()*512,rand()*512,sz,sz)}if(kind==='roof'){for(let y=0;y<512;y+=64){ctx.strokeStyle='rgba(5,8,9,.35)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(512,y);ctx.stroke();for(let x=(y%128?0:32);x<512;x+=64){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+64);ctx.stroke()}}}}
+ else {for(let i=0;i<22000;i++){const a=rand()*.09;ctx.fillStyle=rand()>.5?'rgba(255,244,220,'+a+')':'rgba(40,31,22,'+a+')';ctx.fillRect(rand()*512,rand()*512,1+rand()*3)}}
+ const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return tex;
+}
+const woodTex=makeSurfaceTexture('wood','#493322',17),lightWoodTex=makeSurfaceTexture('wood','#805b39',31),plasterTex=makeSurfaceTexture('plaster','#b39b75',43),stoneTex=makeSurfaceTexture('stone','#55584d',57),slateTex=makeSurfaceTexture('roof','#292e2c',71);
 const mat=(color,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
 const groundMat=mat(0x263126,1),wood=mat(0x493322),woodLight=mat(0x805b39),woodDark=mat(0x2a2119),plaster=mat(0xb39b75),stone=mat(0x55584d),roofMat=mat(0x292e2c,.92),leafMats=[mat(0x26392b),mat(0x344c35),mat(0x40513a),mat(0x536047)];
+wood.map=woodTex;wood.bumpMap=woodTex;wood.bumpScale=.055;woodLight.map=lightWoodTex;woodLight.bumpMap=lightWoodTex;woodLight.bumpScale=.045;woodDark.map=woodTex;woodDark.bumpMap=woodTex;woodDark.bumpScale=.035;plaster.map=plasterTex;plaster.bumpMap=plasterTex;plaster.bumpScale=.035;stone.map=stoneTex;stone.bumpMap=stoneTex;stone.bumpScale=.08;roofMat.map=slateTex;roofMat.bumpMap=slateTex;roofMat.bumpScale=.075;
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
 const world=new THREE.Group();scene.add(world);
 function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
@@ -42,7 +53,7 @@ for(const z of [-4.27,4.27]){beam(cabin,new THREE.Vector3(-5.55,4.22,z),new THRE
 for(const side of [-1,1])for(let row=0;row<8;row++)for(let col=0;col<13;col++){const x=side*(.35+row*.65),z=-3.8+col*.62;const y=7.28-row*.37;const tile=box(cabin,.68,.07,.58,row%3===0?mat(0x343b38):roofMat,x,y,z);tile.rotation.z=side*-.5}
 for(const z of [-4.35,4.35])box(cabin,11.4,.22,.28,woodDark,0,4.18,z);
 // front windows, door and porch
-const glass=new THREE.MeshStandardMaterial({color:0xffd99b,emissive:0xffa94f,emissiveIntensity:1.4,roughness:.22});
+const glass=new THREE.MeshPhysicalMaterial({color:0xf5c987,emissive:0xffa94f,emissiveIntensity:.42,roughness:.12,metalness:.04,transmission:.58,thickness:.08,transparent:true,opacity:.62,side:THREE.DoubleSide});
 function windowUnit(x,y,z,rot=0){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;box(g,1.55,1.8,.13,woodDark,0,0,0);box(g,1.32,1.55,.06,glass,0,0,.08);box(g,.09,1.6,.1,woodLight,0,0,.14);box(g,1.4,.09,.1,woodLight,0,0,.14);box(g,.07,1.55,.1,woodDark,-.36,0,.15);box(g,.07,1.55,.1,woodDark,.36,0,.15);cabin.add(g)}
 windowUnit(-3,2.45,3.83);windowUnit(3,2.45,3.83);windowUnit(4.93,2.45,-1.7,Math.PI/2);windowUnit(4.93,2.45,1.5,Math.PI/2);
 box(cabin,1.45,2.65,.18,woodDark,0,2.15,3.83);box(cabin,1.2,2.4,.05,woodLight,0,2.15,3.94);box(cabin,.9,2.05,.04,woodDark,0,2.15,3.98);
@@ -50,12 +61,18 @@ box(cabin,8,.22,2.1,woodLight,0,.95,5);for(const x of [-3.7,3.7])for(const z of 
 for(let i=0;i<3;i++)box(cabin,3+i*.55,.22,.65,stone,0,.32-i*.2,6.35+i*.5);
 for(const x of [-3.7,3.7])box(cabin,.13,1.2,.13,woodDark,x,1.5,5.8);
 const porchRoof=box(cabin,8.8,.18,2.5,woodDark,0,4.35,5.15);
+for(const x of [-3.8,-1.9,0,1.9,3.8])box(cabin,.12,.2,2.35,woodLight,x,4.48,5.15);
+for(const x of [-3,3]){box(cabin,1.72,.14,.22,woodDark,x,1.48,4.0);box(cabin,1.72,.12,.2,woodLight,x,3.4,4.0)}
+const handle=new THREE.Mesh(new THREE.SphereGeometry(.075,12,8),new THREE.MeshStandardMaterial({color:0xb28a4c,metalness:.78,roughness:.25}));handle.position.set(.48,2.12,4.03);cabin.add(handle);
+const latch=new THREE.Mesh(new THREE.BoxGeometry(.24,.055,.055),new THREE.MeshStandardMaterial({color:0x9e7b4b,metalness:.7,roughness:.3}));latch.position.set(.36,2.12,4.04);cabin.add(latch);
 const chimney=box(cabin,1.15,2.9,1.15,mat(0x55483b),3.1,6.3,-1.6);box(cabin,1.4,.18,1.4,stone,3.1,7.8,-1.6);
 // warm lanterns
 const lanterns=[];function lamp(x,y,z){const l=new THREE.PointLight(0xffb65d,18,10,2);l.position.set(x,y,z);cabin.add(l);lanterns.push(l);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.12,12,8),new THREE.MeshBasicMaterial({color:0xffd79a}));bulb.position.set(x,y,z);cabin.add(bulb)}
 lamp(-4,3.2,4.15);lamp(4,3.1,4.15);lamp(0,3.2,4.2);
 // interior room visible through doorway/windows
 box(cabin,9,.12,7,woodLight,0,1.02,0);box(cabin,2.8,.5,1.3,woodDark,-2,1.5,-1.5);box(cabin,2.5,.18,1.1,mat(0x8c765e),-2,1.84,-1.5);box(cabin,.18,1.5,.18,woodDark,-3,1.1,-1.8);box(cabin,.18,1.5,.18,woodDark,-1,1.1,-1.8);
+for(let z=-3.1;z<=3.1;z+=1.55)box(cabin,9.25,.13,.16,woodDark,0,4.02,z);
+for(const x of [-4.65,4.65])for(let y=1.35;y<3.8;y+=.55)box(cabin,.08,.07,7.15,woodLight,x,y,0);
 const interiorLight=new THREE.PointLight(0xffb66a,30,18,1.6);interiorLight.position.set(0,3,-.5);cabin.add(interiorLight);
 // detailed lived-in cabin interior
 const rug=new THREE.Mesh(new THREE.PlaneGeometry(3.2,2.3),new THREE.MeshStandardMaterial({color:0x665342,roughness:1}));rug.rotation.x=-Math.PI/2;rug.position.set(1.4,1.09,-1.25);cabin.add(rug);
@@ -123,7 +140,7 @@ function resetJoystick(){joystickActive=false;joyPointer=null;joyX=0;joyY=0;joys
 joystickBase.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();joystickActive=true;joyPointer=e.pointerId;joystickBase.setPointerCapture(e.pointerId);updateJoystick(e)});
 joystickBase.addEventListener('pointermove',e=>{if(joystickActive&&e.pointerId===joyPointer){e.preventDefault();updateJoystick(e)}});
 ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>joystickBase.addEventListener(ev,e=>{if(e.pointerId===joyPointer||ev==='lostpointercapture')resetJoystick()}));
-function setMode(m){mode=m;document.body.classList.toggle('mode-walk',m==='walk');document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));document.querySelector('#walkControls').style.display=m==='walk'?'block':'none';if(m==='walk'){camera.position.set(0,1.7,11);walkYaw=0;walkPitch=0;camera.rotation.order='YXZ';camera.rotation.set(0,walkYaw,0);document.querySelector('#hint').textContent='左侧摇杆移动 · 右侧拖动屏幕转动视角 · 推到底部边缘可奔跑'}else{orbitUpdate();document.querySelector('#hint').textContent='拖动观察 · 双指缩放 · 点击「探索」进入第一人称'}}
+function setMode(m){mode=m;drag=false;resetJoystick();document.body.classList.toggle('mode-walk',m==='walk');document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));document.querySelector('#walkControls').style.display=m==='walk'?'block':'none';if(m==='walk'){camera.position.set(0,1.7,11);walkYaw=0;walkPitch=0;camera.rotation.order='YXZ';camera.rotation.set(0,walkYaw,0);document.querySelector('#hint').textContent='左侧摇杆移动 · 右侧拖动屏幕转动视角 · 推到底部边缘可奔跑'}else{orbitUpdate();document.querySelector('#hint').textContent='拖动观察 · 双指缩放 · 点击「探索」进入第一人称'}}
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
 document.querySelector('#mobileMode').addEventListener('click',()=>setMode(mode==='orbit'?'walk':'orbit'));
 

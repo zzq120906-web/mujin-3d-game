@@ -11,3 +11,7 @@
 .look-label{align-self:flex-end;margin-bottom:4px}
 .mode-walk .scene-info,.mode-walk .bottom-note{opacity:.16}
 @media(max-width:700px){.walk-controls{left:16px;bottom:98px;gap:10px}.joystick-base{width:116px;height:116px}.joystick-knob{width:44px;height:44px}.look-label{font-size:8px}}
+
+.mode-walk .walk-controls{display:flex!important}
+@media(min-width:701px){.mode-walk .walk-controls{bottom:34px}}
+#scene{touch-action:none}
