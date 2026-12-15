@@ -1,91 +1,35 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#17211f">
-  <meta name="description" content="沈阳市苏家屯区市区自主构建的三维城市模型。">
-  <title>苏家屯 · 自建三维城市模型</title>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="theme-color" content="#171b17"/>
+<meta name="description" content="Forest Cabin — an immersive real-time 3D woodland retreat."/>
+<title>FERN HOLLOW — Forest Cabin</title>
 </head>
 <body>
-  <div id="app">
-    <div id="viewport"></div>
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-symbol">S</div>
-        <div>
-          <div class="brand-name">SUJIATUN <b>3D</b></div>
-          <div class="brand-sub">SHENYANG · LIAONING / DIGITAL CITY MODEL</div>
-        </div>
-      </div>
-      <div class="top-status"><i></i><span>本地三维场景 · 无地图瓦片</span></div>
-    </header>
-
-    <aside class="left-panel">
-      <div class="eyebrow">CITY RECONSTRUCTION / 01</div>
-      <h1>苏家屯<br><span>三维城市模型</span></h1>
-      <p class="intro">独立生成的城市地面、道路、建筑、铁路、公园与桥梁场景。转动、平移和缩放即可检查城市空间。</p>
-      <div class="facts">
-        <div><small>西侧边界</small><strong>G15 沈海高速</strong></div>
-        <div><small>东侧范围</small><strong>苏家屯站</strong></div>
-        <div><small>北侧范围</small><strong>白松路 / 雪松路小学</strong></div>
-        <div><small>南侧范围</small><strong>金桂路</strong></div>
-      </div>
-      <div class="section-title">场景图层</div>
-      <label class="switch-row"><span><i class="swatch building"></i>建筑与社区</span><input id="layer-buildings" type="checkbox" checked><b></b></label>
-      <label class="switch-row"><span><i class="swatch road"></i>道路与街道设施</span><input id="layer-roads" type="checkbox" checked><b></b></label>
-      <label class="switch-row"><span><i class="swatch highway"></i>沈海高速与跨线桥</span><input id="layer-highway" type="checkbox" checked><b></b></label>
-      <label class="switch-row"><span><i class="swatch tree"></i>绿植与公园</span><input id="layer-trees" type="checkbox" checked><b></b></label>
-      <label class="switch-row"><span><i class="swatch rail"></i>铁路与苏家屯站</span><input id="layer-rail" type="checkbox" checked><b></b></label>
-      <label class="switch-row"><span><i class="swatch label"></i>道路与地标标注</span><input id="layer-labels" type="checkbox" checked><b></b></label>
-      <div class="divider"></div>
-      <div class="stats">
-        <div><strong id="building-count">—</strong><small>生成建筑</small></div>
-        <div><strong id="tree-count">—</strong><small>场景树木</small></div>
-        <div><strong id="road-count">—</strong><small>道路路段</small></div>
-      </div>
-      <div class="note" id="model-note">当前使用自建三维地面与程序化建筑；道路和地标按公开地名、位置资料重建，普通楼栋不是测绘级逐栋实景模型。</div>
-      <button id="reset-view" class="reset-button">恢复初始视角 <span>↗</span></button>
-    </aside>
-
-    <div class="right-tools">
-      <button id="zoom-in" title="放大">＋</button>
-      <button id="zoom-out" title="缩小">－</button>
-      <button id="view-top" title="俯视">⌖</button>
-      <button id="view-home" title="初始视角">◇</button>
-      <button id="fullscreen" title="全屏">⛶</button>
-    </div>
-
-    <section class="time-panel">
-      <div class="time-head">
-        <div><div class="eyebrow">SUNLIGHT CONTROL / 02</div><strong>时间与动态光照</strong></div>
-        <div class="time-now"><b id="time-value">16:30</b><span id="time-caption">下午 · 暖色斜射光</span></div>
-      </div>
-      <div class="slider-line"><span>00:00</span><input id="time-slider" type="range" min="0" max="1439" value="990" step="5"><span>24:00</span></div>
-      <div class="time-presets">
-        <button data-time="360">日出 06:00</button>
-        <button data-time="720">正午 12:00</button>
-        <button data-time="990" class="active">下午 16:30</button>
-        <button data-time="1110">黄昏 18:30</button>
-        <button data-time="1260">夜晚 21:00</button>
-        <button data-time="180">深夜 03:00</button>
-      </div>
-    </section>
-
-    <div id="loading" class="loading">
-      <div class="loading-spinner"></div>
-      <div><strong>正在生成苏家屯三维场景</strong><span>构建道路、楼栋、绿地与桥梁……</span></div>
-    </div>
-    <div id="selection" class="selection hidden">
-      <button id="close-selection" aria-label="关闭">×</button>
-      <small>OBJECT INSPECTOR</small>
-      <strong id="selection-name">建筑</strong>
-      <span id="selection-info"></span>
-    </div>
-    <div class="orientation"><span>N</span><div></div></div>
-    <div class="footer-note">© OpenStreetMap contributors · ODbL 1.0 / 自建三维场景 / 非官方测绘产品</div>
-    <div id="toast" class="toast"></div>
-  </div>
-  <script type="module" src="/src/main.js"></script>
-</body>
-</html>
+<div id="app">
+  <div id="loading"><div class="loader-mark">F</div><div class="loading-title">FERN HOLLOW</div><div class="loading-sub">PREPARING THE WOODLAND</div><div class="loading-track"><i></i></div></div>
+  <canvas id="scene"></canvas>
+  <header class="brand"><div class="brand-mark">✳</div><div><div class="brand-name">FERN HOLLOW</div><div class="brand-caption">A QUIET PLACE IN THE WOODS</div></div></header>
+  <div class="top-right"><span class="live-dot"></span><span id="weatherLabel">CLEAR EVENING</span><button id="soundBtn" class="pill">♫ SOUND ON</button></div>
+  <aside class="scene-info"><div class="eyebrow">REALTIME ENVIRONMENT</div><h1>THE<br/>WOODLAND<br/>CABIN</h1><p>A quiet retreat among old trees.<br/>Explore the cabin, garden and stream.</p><div class="coordinates">FERN HOLLOW <span>·</span> WOODLAND RETREAT</div></aside>
+  <div class="crosshair" id="crosshair"></div>
+  <div class="hint" id="hint">拖动观察 · 双指缩放 · 点击「探索」进入第一人称</div>
+  <nav class="toolbar">
+    <div class="tool-group"><button class="tool active" data-mode="orbit">◉ <span>自由观察</span></button><button class="tool" data-mode="walk">⌖ <span>第一人称</span></button></div>
+    <div class="tool-separator"></div>
+    <div class="tool-group time-tools"><button class="tool" data-time="dawn">黎明</button><button class="tool" data-time="noon">正午</button><button class="tool active" data-time="dusk">黄昏</button><button class="tool" data-time="night">夜晚</button></div>
+    <div class="tool-separator"></div>
+    <div class="tool-group weather-tools"><button class="tool active" data-weather="clear">晴</button><button class="tool" data-weather="cloud">阴</button><button class="tool" data-weather="fog">雾</button><button class="tool" data-weather="rain">雨</button></div>
+    <div class="tool-separator"></div>
+    <button class="tool" id="interiorBtn">⌂ <span>进入小屋</span></button>
+    <button class="tool" id="lightsBtn">☼ <span>室内灯光</span></button>
+    <button class="tool" id="resetBtn">↺ <span>重置视角</span></button>
+  </nav>
+  <div class="walk-controls" id="walkControls"><div class="move-pad"><button data-move="forward">↑</button><div><button data-move="left">←</button><button data-move="back">↓</button><button data-move="right">→</button></div></div><div class="look-label">拖动屏幕转动视角</div></div>
+  <div class="bottom-note"><span class="note-line"></span><span id="timeCaption">OCTOBER · LATE AFTERNOON</span><p>Woodsmoke in the clearing.<br/>Warm windows, and the long way home.</p></div>
+  <div class="mobile-menu" id="mobileMenu"><button id="mobileMode">探索</button><button id="mobileInside">室内</button></div>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body></html>

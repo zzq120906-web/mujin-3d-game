@@ -1,53 +1,21 @@
-# 苏家屯区市区 · 自建三维城市模型
+# FERN HOLLOW — Forest Cabin
 
-这是一个独立生成的 Three.js 城市场景，不再使用高德、百度、OSM 或其他在线地图瓦片作为页面底图。
+A real-time Three.js woodland cabin environment designed for desktop, tablet and mobile browsers.
 
-## 当前实现
+## Run
+- `npm install`
+- `npm run dev`
+- `npm run build`
 
-- 本地自建地面：程序化材质与城市区域地面，不显示平面地图。
-- 道路：优先读取本地离线 GeoJSON 道路线，按道路等级生成不同宽度的三维道路；缺失时使用公开街路名称和交叉口关系重建街道骨架。
-- 建筑：优先读取本地离线 GeoJSON 建筑轮廓并按高度/楼层挤出为独立楼体；缺失时才使用程序化生成楼体。
-- 地标：雪松路小学、苏家屯站的独立建筑模型。
-- 高速与桥梁：沈海高速 G15、八一干渠、雪松路跨线桥的三维道路/桥梁结构。
-- 铁路：苏家屯站周边多股道、站台、雨棚、轨道设施。
-- 绿化：树木、灌木、街角公园、步道与水面。
-- 光照：24 小时时间轴，调整太阳方向、天空、环境光、建筑窗户与路灯。
-- 操作：鼠标/触屏旋转、平移、缩放；支持点击建筑查看模型信息。
+## Features
+- Procedurally constructed timber cabin, pitched shingle roof, chimney, porch, warm windows and interior furnishings.
+- Forest composition with varied tree silhouettes, undergrowth, garden beds, stone path, stream and floating woodland motes.
+- PBR materials, ACES tone mapping, real-time directional shadows, point-light illumination and physically based water material.
+- Orbit camera and first-person walking mode.
+- Interior entry, interior lighting toggle, time-of-day presets and weather/fog presets.
+- Responsive touch-friendly interface.
 
-## 地理参照
-
-参考坐标范围使用西侧 123.320000E、东侧 123.354298E、北侧 41.672800N、南侧 41.645800N 作为第一阶段工作框架。
-- 苏家屯站：高德地图公开地点坐标约 41.662530N, 123.354298E；站房立面参考公开站房照片。
-- 雪松路小学：桂花街 138 号附近，公开 POI 数据约 123.332371E, 41.670180N。
-- 雪松路跨线桥西端接近瑰香街，向东连接丁香街；本模型按全长 1.119 km 将桥体延伸至项目范围外侧。
-- 道路名称和交叉口：公开 POI/道路目录及公开道路资料。
-- 雪松路跨线桥：公开工程资料记录全线约 1.119 km、桥梁主体约 535 m、标准段宽 37 m、双向 6 车道，跨高速处预留 6.84 m 净高；模型以 535 m 平坡桥身和两侧引坡表现跨越关系，桥身按 535 m 平坡主体建模，两侧设置引坡、六条机动车道分隔标线、两侧人行/非机动车空间、护栏和花瓶型桥墩；桥墩避开高速净空带。桥于 2025 年 8 月通车。
-
-## 重要精度说明
-
-当前版本解决了在线地图瓦片和运行时 Overpass 请求的依赖问题。GitHub Actions 在部署/手动触发时下载指定矩形范围的 OSM 矢量数据，转换为本地 GeoJSON 并提交到仓库；网页运行时只读取随站点部署的静态文件，不请求 Overpass。若导入流程尚未成功，网页会明确回退到程序化模型，不显示虚假的“数据已加载”状态。
-
-当前已实际导入项目矩形范围内的 OpenStreetMap 离线矢量数据：916 个要素，其中 184 栋建筑轮廓、280 条道路、309 条铁路要素、17 处绿地面、4 条水系线。数据已裁切到项目矩形，不在网页运行时请求 Overpass 或地图瓦片。由于 OSM 在该区域的建筑标注覆盖不完整，OSM 建筑轮廓保留为真实 footprint，空白区域用程序化楼体补齐，并避开已导入轮廓；因此不是完整测绘级逐栋复刻，也不是倾斜摄影实景重建。公园绿地中只有已标注的 17 处来自 OSM，其余树木环境仍有程序化补充。地标、桥梁结构按公开资料制作，后续仍需逐街区对照实景照片校准位置、体量、外墙细节和道路弯曲。
-
-## 数据和参考资料
-
-- POI 数据目录：苏家屯区道路路网、建筑轮廓、土地利用、铁路轨道、水域和水系 GeoJSON / Shapefile 下载目录。https://www.poi86.com/poi/amap/district/210111/2.html
-- 建筑轮廓 GeoJSON 入口：https://www.poi86.com/poi/download_area_buildings_geojson/210111.html
-- 道路路网 GeoJSON 入口：https://www.poi86.com/poi/download_area_roads_geojson/210111.html
-- 苏家屯站高德地点：https://www.amap.com/place/B00180JY77
-- 雪松路小学公开地址：桂花街 138 号。
-- 雪松路跨线桥工程信息：辽宁日报 2025-07-11 报道、2025-08-25 通车报道，以及沈阳相关建设信息。
-- 站房外观参考苏家屯站公开照片：https://m.baike.com/wikiid/569033695064415340
-- 住宅立面风格参考苏家屯老旧小区改造公开街景：https://ln.cri.cn/2021-05-31/13816fed-4396-7ab3-9bd8-ef1c345b1b48.html
-- 住宅街道细节参考苏家屯街景照片：https://correresmidestino.com/a-surprise-sleepover-in-shenyangs-outskirt/
-
-在线页面不下载或显示上述地图图块；参考资料只用于人工构建场景。地图/POI/影像的版权和许可应以各自提供方规定为准。
-
-## 构建
-
-~~~bash
-npm install
-npm run build
-~~~
-
-Cloudflare Pages 构建命令：npm run build；输出目录：dist。
+## Controls
+- Orbit: drag to rotate, wheel/pinch to zoom.
+- First-person: drag to look; WASD / arrow keys or on-screen movement pad to walk.
+- Time and weather presets are available in the bottom toolbar.
