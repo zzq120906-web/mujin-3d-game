@@ -43,14 +43,14 @@ const grainPass = new ShaderPass({
     time: { value: 0 },
     amount: { value: 0.026 }
   },
-  vertexShader: \`
+  vertexShader: `
     varying vec2 vUv;
     void main() {
       vUv = uv;
       gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
     }
-  \`,
-  fragmentShader: \`
+  `,
+  fragmentShader: `
     uniform sampler2D tDiffuse;
     uniform float time;
     uniform float amount;
@@ -66,7 +66,7 @@ const grainPass = new ShaderPass({
       color.rgb *= mix(0.88, 1.0, vignette);
       gl_FragColor = color;
     }
-  \`
+  `
 });
 composer.addPass(grainPass);
 composer.addPass(new OutputPass());
