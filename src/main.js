@@ -1,6 +1,14 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import './style.css';
+// Keep the loading screen diagnostic instead of leaving users with an endless spinner.
+const loadingScreen=document.querySelector('#loading');
+const loadingSub=document.querySelector('.loading-sub');
+let firstFrameRendered=false;
+function showBootError(message){if(loadingSub)loadingSub.textContent=('无法启动：'+String(message||'未知错误')).slice(0,100);if(loadingScreen){loadingScreen.style.opacity='1';loadingScreen.style.display='flex'}}
+window.addEventListener('error',e=>showBootError(e.message||'脚本运行错误'));
+window.addEventListener('unhandledrejection',e=>showBootError(e.reason?.message||e.reason||'异步初始化失败'));
+setTimeout(()=>{if(!firstFrameRendered&&loadingSub)loadingSub.textContent='场景仍在启动，请检查 WebGL 或刷新页面';},15000);
 
 const canvas=document.querySelector('#scene');
 const scene=new THREE.Scene();
@@ -9,14 +17,14 @@ scene.fog=new THREE.FogExp2(0x777d70,.012);
 const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,500);
 camera.position.set(17,11,22);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
+const isTouchDevice=('ontouchstart' in window)||navigator.maxTouchPoints>0;renderer.setPixelRatio(Math.min(devicePixelRatio,isTouchDevice?1.2:1.5));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 
 const hemi=new THREE.HemisphereLight(0xc8d3c7,0x29251d,1.25);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffd5a0,3.2);sun.position.set(-18,27,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35;sun.shadow.bias=-.00015;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffd5a0,3.2);sun.position.set(-18,27,13);sun.castShadow=true;sun.shadow.mapSize.set(isTouchDevice?1024:1536,isTouchDevice?1024:1536);sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35;sun.shadow.bias=-.00015;scene.add(sun);
 const fill=new THREE.DirectionalLight(0x9aafbd,.6);fill.position.set(15,12,-15);scene.add(fill);
 // Procedural physically-based surface maps generated locally
 function makeSurfaceTexture(kind,base,seed=1){
@@ -129,7 +137,7 @@ planter(8,3,3.5,2);planter(8,5.6,3.5,1.6);flowerPatch(-8,4);flowerPatch(5,-7);fl
 for(let i=0;i<17;i++){const z=9+i*.9,x=-.5+Math.sin(i*.48)*1.1;const p=new THREE.Mesh(new THREE.CylinderGeometry(.65,.72,.16,7),stone);p.position.set(x,.03,z);p.rotation.y=Math.random();p.scale.set(1,.5,.75);p.receiveShadow=true;world.add(p)}
 // stream, dark reflective water shader
 const waterGeo=new THREE.PlaneGeometry(12,48,1,1);
-const water=new Reflector(waterGeo,{clipBias:.003,textureWidth:Math.min(1024,innerWidth),textureHeight:Math.min(1024,innerHeight),color:0x718984});water.rotation.x=-Math.PI/2;water.position.set(-13,.018,2);world.add(water);
+const water=new Reflector(waterGeo,{clipBias:.003,textureWidth:Math.min(isTouchDevice?512:768,innerWidth),textureHeight:Math.min(isTouchDevice?512:768,innerHeight),color:0x718984});water.rotation.x=-Math.PI/2;water.position.set(-13,.018,2);world.add(water);
 const waterTint=new THREE.Mesh(waterGeo,new THREE.MeshPhysicalMaterial({color:0x526e68,roughness:.2,metalness:.08,transparent:true,opacity:.22,clearcoat:1,clearcoatRoughness:.08,side:THREE.DoubleSide}));waterTint.rotation.x=-Math.PI/2;waterTint.position.set(-13,.02,2);world.add(waterTint);
 for(let i=0;i<42;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+Math.random()*.7,0),mat(i%2?0x4c5145:0x666456));rock.position.set(-13+(Math.random()-.5)*8,.1, -20+Math.random()*44);rock.scale.y=.5;rock.castShadow=true;rock.receiveShadow=true;world.add(rock)}
 // forest ring with varied tree sizes and species
@@ -196,7 +204,7 @@ let prev=performance.now();function animate(now){requestAnimationFrame(animate);
 function blocked(x,z){if(Math.abs(x)>24||z< -25||z>30)return true;if(z>3.48&&z<4.02){if(Math.abs(x)<.78)return !doorOpen;return true}if(x< -4.62+r||x>4.62-r)return Math.abs(z)<3.55;if(z< -3.48&&Math.abs(x)<4.62)return true;if(z>3.48&&Math.abs(x)>4.62)return true;return false}
 if(!blocked(next.x,camera.position.z))camera.position.x=next.x;if(!blocked(camera.position.x,next.z))camera.position.z=next.z;
 camera.position.x=THREE.MathUtils.clamp(camera.position.x,-24,24);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-25,30);camera.position.y=1.7+Math.sin(now*.008)*.018*(mag>.08?1:0);
-fireCore.scale.y=.82+Math.sin(now*.012)*.12;fireCore.rotation.z=Math.sin(now*.009)*.08;fireGlow.intensity=2.3+Math.sin(now*.018)*.8;}const pos=motes.geometry.attributes.position;for(let i=0;i<moteCount;i++){pos.array[i*3+1]+=.0015;if(pos.array[i*3+1]>8)pos.array[i*3+1]=0}pos.needsUpdate=true;waterTint.material.roughness=.2+Math.sin(now*.0008)*.015;renderer.render(scene,camera)}
+fireCore.scale.y=.82+Math.sin(now*.012)*.12;fireCore.rotation.z=Math.sin(now*.009)*.08;fireGlow.intensity=2.3+Math.sin(now*.018)*.8;}const pos=motes.geometry.attributes.position;for(let i=0;i<moteCount;i++){pos.array[i*3+1]+=.0015;if(pos.array[i*3+1]>8)pos.array[i*3+1]=0}pos.needsUpdate=true;waterTint.material.roughness=.2+Math.sin(now*.0008)*.015;renderer.render(scene,camera);if(!firstFrameRendered){firstFrameRendered=true;if(loadingScreen){loadingScreen.style.opacity='0';setTimeout(()=>loadingScreen.remove(),900)}}}
 requestAnimationFrame(animate);
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.65))});
-setTimeout(()=>{const l=document.querySelector('#loading');l.style.opacity='0';setTimeout(()=>l.remove(),1000)},900);
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,isTouchDevice?1.2:1.5))});
+// The loading overlay is dismissed only after the first successful WebGL frame.
