@@ -7,6 +7,10 @@ on:
       - 'public/data/sujiatun-city.geojson'
   workflow_dispatch:
 
+concurrency:
+  group: sujiatun-vector-import
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
