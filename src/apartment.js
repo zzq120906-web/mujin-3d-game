@@ -12,9 +12,9 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a111c);
 scene.fog = new THREE.Fog(0x182433, 58, 158);
 
-const camera = new THREE.PerspectiveCamera(25, innerWidth / innerHeight, 0.1, 240);
-const cameraHome = new THREE.Vector3(0.65, 1.62, 5.9);
-const lookHome = new THREE.Vector3(1.15, 2.35, -42);
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 240);
+const cameraHome = new THREE.Vector3(0.45, 1.72, 8.8);
+const lookHome = new THREE.Vector3(0.35, 3.0, -42);
 camera.position.copy(cameraHome);
 camera.lookAt(lookHome);
 
@@ -61,9 +61,9 @@ const grainPass = new ShaderPass({
     void main() {
       vec4 color = texture2D(tDiffuse, vUv);
       float noise = hash(gl_FragCoord.xy) - 0.5;
-      float vignette = smoothstep(0.92, 0.18, length((vUv - 0.5) * vec2(0.92, 1.0)));
+      float vignette = 1.0 - smoothstep(0.25, 0.90, length((vUv - 0.5) * vec2(0.92, 1.0)));
       color.rgb += noise * amount;
-      color.rgb *= mix(0.90, 1.0, vignette);
+      color.rgb *= mix(0.88, 1.0, vignette);
       gl_FragColor = color;
     }
   \`
