@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 import './style.css';
 
 const canvas=document.querySelector('#scene');
@@ -64,8 +65,8 @@ planter(8,3,3.5,2);planter(8,5.6,3.5,1.6);flowerPatch(-8,4);flowerPatch(5,-7);fl
 for(let i=0;i<17;i++){const z=9+i*.9,x=-.5+Math.sin(i*.48)*1.1;const p=new THREE.Mesh(new THREE.CylinderGeometry(.65,.72,.16,7),stone);p.position.set(x,.03,z);p.rotation.y=Math.random();p.scale.set(1,.5,.75);p.receiveShadow=true;world.add(p)}
 // stream, dark reflective water shader
 const waterGeo=new THREE.PlaneGeometry(12,48,1,1);
-const waterMat=new THREE.MeshPhysicalMaterial({color:0x344d4c,roughness:.16,metalness:.18,clearcoat:1,clearcoatRoughness:.08,transparent:true,opacity:.88});
-const water=new THREE.Mesh(waterGeo,waterMat);water.rotation.x=-Math.PI/2;water.position.set(-13,.015,2);water.receiveShadow=true;world.add(water);
+const water=new Reflector(waterGeo,{clipBias:.003,textureWidth:Math.min(1024,innerWidth),textureHeight:Math.min(1024,innerHeight),color:0x718984});water.rotation.x=-Math.PI/2;water.position.set(-13,.018,2);world.add(water);
+const waterTint=new THREE.Mesh(waterGeo,new THREE.MeshPhysicalMaterial({color:0x526e68,roughness:.2,metalness:.08,transparent:true,opacity:.22,clearcoat:1,clearcoatRoughness:.08,side:THREE.DoubleSide}));waterTint.rotation.x=-Math.PI/2;waterTint.position.set(-13,.02,2);world.add(waterTint);
 for(let i=0;i<42;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+Math.random()*.7,0),mat(i%2?0x4c5145:0x666456));rock.position.set(-13+(Math.random()-.5)*8,.1, -20+Math.random()*44);rock.scale.y=.5;rock.castShadow=true;rock.receiveShadow=true;world.add(rock)}
 // forest ring with varied tree sizes and species
 for(let i=0;i<110;i++){const a=Math.random()*Math.PI*2,r=18+Math.random()*30;tree(Math.cos(a)*r,Math.sin(a)*r,.75+Math.random()*1.25,Math.random()>.65?1:0)}
@@ -84,6 +85,7 @@ canvas.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clie
 canvas.addEventListener('pointerup',()=>drag=false);
 canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;if(mode==='orbit'){yaw-=dx*.005;pitch=Math.max(-.15,Math.min(1.05,pitch+dy*.004));orbitUpdate()}else{walkYaw-=dx*.0035;walkPitch=Math.max(-1,Math.min(1,walkPitch-dy*.003));camera.rotation.order='YXZ';camera.rotation.set(walkPitch,walkYaw,0)}});
 canvas.addEventListener('wheel',e=>{if(mode==='orbit'){dist=Math.max(9,Math.min(65,dist+e.deltaY*.025));orbitUpdate()}},{passive:true});
+let pinchStart=0;canvas.addEventListener('touchstart',e=>{if(e.touches.length===2)pinchStart=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY)},{passive:true});canvas.addEventListener('touchmove',e=>{if(mode==='orbit'&&e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pinchStart){dist=Math.max(9,Math.min(65,dist+(pinchStart-d)*.035));orbitUpdate()}pinchStart=d}},{passive:true});
 let keys={};window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true});window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 function setMode(m){mode=m;document.body.classList.toggle('mode-walk',m==='walk');document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));document.querySelector('#walkControls').style.display=m==='walk'?'block':'none';if(m==='walk'){camera.position.set(0,1.7,11);walkYaw=0;walkPitch=0;camera.rotation.order='YXZ';camera.rotation.set(0,walkYaw,0);document.querySelector('#hint').textContent='拖动屏幕转动视角 · 使用方向键或左下角按钮移动'}else{orbitUpdate();document.querySelector('#hint').textContent='拖动观察 · 双指缩放 · 点击「探索」进入第一人称'}}
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
@@ -100,7 +102,7 @@ let weather='clear';function setWeather(w){weather=w;const fogs={clear:.012,clou
 document.querySelectorAll('[data-weather]').forEach(b=>b.addEventListener('click',()=>setWeather(b.dataset.weather)));
 document.querySelector('#soundBtn').addEventListener('click',e=>{const on=e.currentTarget.dataset.on!=='1';e.currentTarget.dataset.on=on?'1':'0';e.currentTarget.textContent=on?'♫ SOUND ON':'♫ SOUND OFF'});
 // animation and first-person movement
-let prev=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-prev)/1000,.04);prev=now;if(mode==='walk'){const speed=keys.shift?5.2:2.5,forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);const dir=new THREE.Vector3(Math.sin(walkYaw),0,Math.cos(walkYaw));const right=new THREE.Vector3(dir.z,0,-dir.x);camera.position.addScaledVector(dir,-forward*speed*dt);camera.position.addScaledVector(right,side*speed*dt);camera.position.y=1.7+Math.sin(now*.008)*.018*(forward||side?1:0);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-24,24);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-25,30)}const pos=motes.geometry.attributes.position;for(let i=0;i<moteCount;i++){pos.array[i*3+1]+=.0015;if(pos.array[i*3+1]>8)pos.array[i*3+1]=0}pos.needsUpdate=true;water.material.roughness=.16+Math.sin(now*.0008)*.015;renderer.render(scene,camera)}
+let prev=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-prev)/1000,.04);prev=now;if(mode==='walk'){const speed=keys.shift?5.2:2.5,forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);const dir=new THREE.Vector3(Math.sin(walkYaw),0,Math.cos(walkYaw));const right=new THREE.Vector3(dir.z,0,-dir.x);camera.position.addScaledVector(dir,-forward*speed*dt);camera.position.addScaledVector(right,side*speed*dt);camera.position.y=1.7+Math.sin(now*.008)*.018*(forward||side?1:0);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-24,24);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-25,30)}const pos=motes.geometry.attributes.position;for(let i=0;i<moteCount;i++){pos.array[i*3+1]+=.0015;if(pos.array[i*3+1]>8)pos.array[i*3+1]=0}pos.needsUpdate=true;waterTint.material.roughness=.2+Math.sin(now*.0008)*.015;renderer.render(scene,camera)}
 requestAnimationFrame(animate);
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.65))});
 setTimeout(()=>{const l=document.querySelector('#loading');l.style.opacity='0';setTimeout(()=>l.remove(),1000)},900);
