@@ -519,8 +519,10 @@ function blockExcluded(x, z, width, depth) {
 }
 
 function generateCityBuildings() {
-  const xRoads = layout.streetsNS.filter((r) => r.type !== 'highway').map((r) => ({
-    value: r.x, margin: r.width / 2 + 8
+  // Include the G15 corridor in block segmentation so no generated buildings overlap it.
+  const xRoads = layout.streetsNS.map((r) => ({
+    value: r.x,
+    margin: r.type === 'highway' ? 34 : r.width / 2 + 8
   }));
   const zRoads = layout.streetsEW.map((r) => ({ value: r.z, margin: r.width / 2 + 8 }));
   const xBounds = [{ value: 0, margin: 10 }, ...xRoads, { value: W, margin: 10 }];
