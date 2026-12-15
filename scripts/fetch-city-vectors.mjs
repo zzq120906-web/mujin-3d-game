@@ -75,6 +75,72 @@ for (let attempt = 1; attempt <= 3; attempt++) {
 }
 if (!payload) throw new Error('OpenStreetMap API failed after retries: ' + String(lastError));
 
+function clipRing(input) {
+  let points = input.slice(0, -1);
+  const edges = [
+    { inside: p => p[0] >= bbox.west, intersect: (a,b) => [bbox.west, a[1] + (b[1]-a[1]) * (bbox.west-a[0]) / (b[0]-a[0])] },
+    { inside: p => p[0] <= bbox.east, intersect: (a,b) => [bbox.east, a[1] + (b[1]-a[1]) * (bbox.east-a[0]) / (b[0]-a[0])] },
+    { inside: p => p[1] >= bbox.south, intersect: (a,b) => [a[0] + (b[0]-a[0]) * (bbox.south-a[1]) / (b[1]-a[1]), bbox.south] },
+    { inside: p => p[1] <= bbox.north, intersect: (a,b) => [a[0] + (b[0]-a[0]) * (bbox.north-a[1]) / (b[1]-a[1]), bbox.north] }
+  ];
+  for (const edge of edges) {
+    const output = [];
+    if (!points.length) break;
+    let previous = points[points.length - 1];
+    for (const current of points) {
+      const prevIn = edge.inside(previous);
+      const currIn = edge.inside(current);
+      if (currIn) {
+        if (!prevIn) output.push(edge.intersect(previous, current));
+        output.push(current);
+      } else if (prevIn) {
+        output.push(edge.intersect(previous, current));
+      }
+      previous = current;
+    }
+    points = output;
+  }
+  if (points.length < 3) return [];
+  points.push(points[0]);
+  return points;
+}
+
+function clipLine(input) {
+  const parts = [];
+  let current = [];
+  for (let i = 1; i < input.length; i++) {
+    const a = input[i - 1];
+    const b = input[i];
+    let t0 = 0, t1 = 1;
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const p = [-dx, dx, -dy, dy];
+    const q = [a[0] - bbox.west, bbox.east - a[0], a[1] - bbox.south, bbox.north - a[1]];
+    let visible = true;
+    for (let edge = 0; edge < 4; edge++) {
+      if (p[edge] === 0) { if (q[edge] < 0) visible = false; }
+      else {
+        const ratio = q[edge] / p[edge];
+        if (p[edge] < 0) t0 = Math.max(t0, ratio);
+        else t1 = Math.min(t1, ratio);
+      }
+    }
+    if (!visible || t0 > t1) {
+      if (current.length > 1) parts.push(current);
+      current = [];
+      continue;
+    }
+    const first = [a[0] + t0 * dx, a[1] + t0 * dy];
+    const last = [a[0] + t1 * dx, a[1] + t1 * dy];
+    if (!current.length || current[current.length - 1][0] !== first[0] || current[current.length - 1][1] !== first[1]) {
+      if (current.length > 1) parts.push(current);
+      current = [first];
+    }
+    current.push(last);
+  }
+  if (current.length > 1) parts.push(current);
+  return parts;
+}
+
 const features = [];
 for (const element of payload.elements) {
   const tags = element.tags || {};
@@ -83,13 +149,23 @@ for (const element of payload.elements) {
   const closed = coordinates.length >= 4 &&
     coordinates[0][0] === coordinates.at(-1)[0] && coordinates[0][1] === coordinates.at(-1)[1];
   const polygonal = closed && (!!tags.building || !!tags.landuse || !!tags.leisure || !!tags.natural);
+  let geometry;
+  if (polygonal) {
+    const ring = clipRing(coordinates);
+    if (ring.length < 4) continue;
+    geometry = { type: 'Polygon', coordinates: [ring] };
+  } else {
+    const lines = clipLine(coordinates);
+    if (!lines.length) continue;
+    geometry = lines.length === 1
+      ? { type: 'LineString', coordinates: lines[0] }
+      : { type: 'MultiLineString', coordinates: lines };
+  }
   features.push({
     type: 'Feature',
     id: 'way/' + element.id,
     properties: { osm_type: 'way', osm_id: element.id, tags },
-    geometry: polygonal
-      ? { type: 'Polygon', coordinates: [coordinates] }
-      : { type: 'LineString', coordinates }
+    geometry
   });
 }
 if (!features.length) throw new Error('No usable vector features were returned; refusing to publish an empty package.');
