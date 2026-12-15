@@ -34,16 +34,16 @@ const layout = {
     { name: '海棠街', x: 2590, width: 17, type: 'secondary' },
     { name: '迎春街', x: 2760, width: 21, type: 'arterial' }
   ],
-  canal: { name: '八一干渠', x: 250, width: 16 },
+  canal: { name: '八一干渠', x: 30, width: 16 },
   bridge: {
     name: '雪松路跨线桥',
-    startX: 35,
-    endX: 1154,
+    startX: -260,
+    endX: 850,
     centerZ: 920,
-    totalLength: 1119,
+    totalLength: 1110,
     mainSpan: 535,
     width: 37,
-    deckHeight: 7.2,
+    deckHeight: 8.25,
     highwayClearance: 6.84,
     lanes: 6
   },
