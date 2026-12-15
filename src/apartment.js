@@ -12,9 +12,9 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a111c);
 scene.fog = new THREE.Fog(0x182433, 58, 158);
 
-const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 240);
-const cameraHome = new THREE.Vector3(0.45, 1.72, 8.8);
-const lookHome = new THREE.Vector3(0.35, 3.0, -42);
+const camera = new THREE.PerspectiveCamera(23.5, innerWidth / innerHeight, 0.1, 240);
+const cameraHome = new THREE.Vector3(0.45, 1.72, 11.5);
+const lookHome = new THREE.Vector3(0.35, 3.15, -42);
 camera.position.copy(cameraHome);
 camera.lookAt(lookHome);
 
@@ -144,9 +144,9 @@ const room = new THREE.Group();
 scene.add(room);
 
 // Quiet, low-lit interior: concrete floor, a restrained wood wall and a dark ceiling.
-box(room, 0.5, -0.16, 1.1, 15.5, 0.32, 16.5, concrete, { cast: false });
-box(room, -5.35, 2.65, -1.9, 0.22, 5.3, 12.5, concrete);
-box(room, 1.7, 5.34, -0.1, 14.3, 0.18, 12.4, ceilingMat, { cast: false });
+box(room, 0.5, -0.16, 2.2, 15.5, 0.32, 22.5, concrete, { cast: false });
+box(room, -5.35, 2.65, 2.2, 0.22, 5.3, 22.5, concrete);
+box(room, 1.7, 5.34, 2.2, 14.3, 0.18, 22.5, ceilingMat, { cast: false });
 box(room, -3.75, 2.62, -1.73, 2.95, 5.1, 0.12, wood);
 for (let i = 0; i < 14; i++) {
   box(room, -5.08 + i * 0.205, 2.62, -1.655, 0.018, 4.94, 0.025, woodDark, { cast: false });
