@@ -1,18 +1,40 @@
-# Night Residence
+# 苏家屯 3D 城市模型
 
-A standalone cinematic 3D luxury-apartment night scene.
+以沈阳市苏家屯区市区为目标范围的网页三维城市底模。
 
-## Run locally
+## 当前实现
 
-```bash
+- MapLibre GL JS：地图渲染、旋转、倾斜、缩放、触屏手势。
+- OpenStreetMap：道路底图及公开建筑、道路、铁路、公园、水系要素。
+- 建筑：按建筑轮廓生成 3D extrusion；优先读取 height / building:levels，缺失时使用估算高度。
+- 绿地：读取公开公园和绿地面数据，并在绿地范围生成示意树冠。
+- 时间控制：改变地图光照、建筑色调和底图亮度，提供 24 小时时间轴。
+- 响应式界面：适配桌面、平板和手机。
+
+## 数据范围
+
+当前初始边界采用近似矩形：
+- 西：G15 沈海高速一侧
+- 东：苏家屯站一侧
+- 北：白松路 / 雪松路小学一带
+- 南：金桂路一带
+
+坐标边界是第一版工作范围参数，需结合高德/实地影像继续校准，不能视为测绘成果。雪松路小学标记暂按桂花街 138 号附近放置，需用现场地图复核。
+
+## 数据源与限制
+
+- 底图及要素：OpenStreetMap contributors，遵循 ODbL。
+- 建筑高度优先采用 OSM 标签；没有高度标签的建筑以楼层或默认值估算。
+- Overpass API 为公共服务，繁忙时可能限流；页面会保留底图并允许重试。
+- 当前建筑属于真实轮廓驱动的三维体块，不等同于测绘级 BIM、倾斜摄影或逐栋实景纹理模型。
+- 卫星影像、街景照片和视频需逐项核实许可后才能作为纹理素材；不会未经授权抓取受版权保护的图像。
+
+## 开发
+
+\`\`\`bash
 npm install
 npm run dev
-```
-
-## Build
-
-```bash
 npm run build
-```
+\`\`\`
 
-The production site is generated in `dist/`.
+Cloudflare Pages 建议构建命令：npm run build；输出目录：dist。

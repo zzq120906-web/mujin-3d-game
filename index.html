@@ -2,25 +2,69 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#090f18">
-  <meta name="description" content="A cinematic night view from a quiet luxury apartment.">
-  <title>Night Residence</title>
-  <style>
-    *{box-sizing:border-box}
-    html,body,#scene{width:100%;height:100%;margin:0;overflow:hidden;background:#080e16}
-    body{touch-action:none}
-    canvas{display:block;width:100%;height:100%;touch-action:none}
-    #loading{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:#080e16;transition:opacity .8s ease}
-    #loading:after{content:"";width:34px;height:34px;border:1px solid #66717d;border-top-color:#d4b58c;border-radius:50%;animation:spin 1s linear infinite}
-    #loading.done{opacity:0;pointer-events:none}
-    @keyframes spin{to{transform:rotate(360deg)}}
-    @media(prefers-reduced-motion:reduce){#loading:after{animation-duration:3s}}
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#11191d">
+  <meta name="description" content="沈阳市苏家屯区市区三维数字城市模型。">
+  <title>苏家屯 · 三维城市模型</title>
 </head>
 <body>
-  <main id="scene" aria-label="Cinematic luxury apartment night scene"></main>
-  <div id="loading" aria-hidden="true"></div>
-  <script type="module" src="./src/apartment.js"></script>
+  <div id="app">
+    <div id="map" aria-label="苏家屯三维城市地图"></div>
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-mark">S</div>
+        <div>
+          <div class="brand-title">SUJIATUN <span>3D</span></div>
+          <div class="brand-subtitle">沈阳 · 苏家屯区 / 城市数字模型</div>
+        </div>
+      </div>
+      <div class="top-meta"><span class="live-dot"></span><span id="data-state">正在连接地理数据</span></div>
+    </div>
+    <aside class="side-panel">
+      <div class="eyebrow">PROJECT AREA / 01</div>
+      <h1>苏家屯<br><em>城市实景模型</em></h1>
+      <p class="intro">以真实街道、建筑轮廓和公共空间为基础构建。镜头可自由旋转、倾斜、缩放与漫游。</p>
+      <div class="rule"></div>
+      <div class="stat-grid">
+        <div><span class="stat-label">建模范围</span><strong>城市核心区</strong></div>
+        <div><span class="stat-label">西侧边界</span><strong>G15 沈海高速</strong></div>
+        <div><span class="stat-label">东侧边界</span><strong>苏家屯站</strong></div>
+        <div><span class="stat-label">数据底图</span><strong>OpenStreetMap</strong></div>
+      </div>
+      <div class="panel-divider"></div>
+      <div class="section-label">图层控制</div>
+      <label class="layer-row"><span><i class="layer-swatch buildings"></i>建筑三维体块</span><input id="toggle-buildings" type="checkbox" checked></label>
+      <label class="layer-row"><span><i class="layer-swatch parks"></i>公园与绿地</span><input id="toggle-parks" type="checkbox" checked></label>
+      <label class="layer-row"><span><i class="layer-swatch trees"></i>绿化树木</span><input id="toggle-trees" type="checkbox" checked></label>
+      <label class="layer-row"><span><i class="layer-swatch roads"></i>道路与高速</span><input id="toggle-roads" type="checkbox" checked></label>
+      <label class="layer-row"><span><i class="layer-swatch rail"></i>铁路与站场</span><input id="toggle-rail" type="checkbox" checked></label>
+      <div class="panel-note" id="model-note">建筑高度优先读取 OSM 标注；缺失高度时按楼层或默认层高估算。</div>
+      <button class="outline-button" id="reset-camera">重置视角 <span>↗</span></button>
+    </aside>
+    <div class="map-tools">
+      <button class="tool-button" id="zoom-in" aria-label="放大">＋</button>
+      <button class="tool-button" id="zoom-out" aria-label="缩小">－</button>
+      <button class="tool-button" id="north-up" aria-label="恢复正北方向">N</button>
+      <button class="tool-button" id="toggle-fullscreen" aria-label="全屏">⛶</button>
+    </div>
+    <div class="bottom-panel">
+      <div class="time-head">
+        <div><div class="eyebrow">SUN & LIGHT / 02</div><div class="time-title">时间与光照</div></div>
+        <div class="time-readout"><strong id="time-value">16:30</strong><span id="time-period">下午 · 斜射光</span></div>
+      </div>
+      <div class="time-slider-wrap"><span>00:00</span><input id="time-slider" type="range" min="0" max="1439" step="10" value="990"><span>24:00</span></div>
+      <div class="time-presets">
+        <button data-time="360">日出 06:00</button><button data-time="720">正午 12:00</button>
+        <button data-time="990" class="selected">下午 16:30</button><button data-time="1110">黄昏 18:30</button>
+        <button data-time="1260">夜晚 21:00</button><button data-time="180">深夜 03:00</button>
+      </div>
+    </div>
+    <div class="loading-card" id="loading-card">
+      <div class="loader"></div><div><strong id="loading-title">正在建立城市场景</strong><span id="loading-message">载入地图底图与城市数据……</span></div>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+    <div class="attribution">地图数据 © OpenStreetMap contributors · 建筑轮廓及道路以公开地理数据为基础</div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
 </body>
 </html>

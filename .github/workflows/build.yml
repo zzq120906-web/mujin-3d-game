@@ -1,4 +1,4 @@
-name: Validate game build
+name: Validate city model build
 
 on:
   push:
@@ -17,6 +17,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - name: Install dependencies
         run: npm install
       - name: Build production bundle

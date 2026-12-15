@@ -1,5 +1,5 @@
 {
-  "name": "night-residence",
+  "name": "sujiatun-3d-city",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -9,7 +9,7 @@
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
-    "three": "^0.182.0"
+    "maplibre-gl": "^5.0.0"
   },
   "devDependencies": {
     "vite": "^7.2.2"
