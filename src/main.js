@@ -40,7 +40,19 @@ function roofPlane(parent,vertices,material){const geo=new THREE.BufferGeometry(
 const cabin=new THREE.Group();cabin.position.set(0,0,0);world.add(cabin);
 // stone foundation and timber frame
 box(cabin,10.5,.7,8.2,stone,0,.35,0);
-box(cabin,9.8,3.5,7.5,plaster,0,2.35,0);
+// split wall construction: real front doorway and window openings, hollow interior
+box(cabin,.22,3.5,7.5,plaster,-4.79,2.35,0);
+box(cabin,.22,3.5,7.5,plaster,4.79,2.35,0);
+box(cabin,9.35,3.5,.22,plaster,0,2.35,-3.64);
+// front facade lower wall panels
+box(cabin,2.1,2.15,.22,plaster,-3.95,1.9,3.64);
+box(cabin,2.1,2.15,.22,plaster,3.95,1.9,3.64);
+box(cabin,1.25,1.35,.22,plaster,-1.55,1.5,3.64);
+box(cabin,1.25,1.35,.22,plaster,1.55,1.5,3.64);
+// upper facade above door and windows
+box(cabin,1.8,.72,.22,plaster,0,3.76,3.64);
+box(cabin,1.45,.72,.22,plaster,-3,3.76,3.64);
+box(cabin,1.45,.72,.22,plaster,3,3.76,3.64);
 box(cabin,10.1,.22,7.8,woodDark,0,.82,0);
 for(const x of [-4.7,4.7])for(const z of [-3.55,3.55])box(cabin,.25,3.9,.25,woodDark,x,2.5,z);
 for(const z of [-3.65,3.65]){for(const x of [-3.2,0,3.2])box(cabin,.18,3.8,.18,wood,x,2.5,z);box(cabin,10,.22,.22,woodDark,0,4.1,z)}
@@ -149,7 +161,7 @@ document.querySelector('#interiorBtn').addEventListener('click',enterCabin);docu
 document.querySelector('#resetBtn').addEventListener('click',()=>{inside=false;setMode('orbit');yaw=.65;pitch=-.28;dist=30;target.set(0,2,0);orbitUpdate();document.querySelector('#interiorBtn').innerHTML='⌂ <span>进入小屋</span>'});
 let lightsOn=true;document.querySelector('#lightsBtn').addEventListener('click',()=>{lightsOn=!lightsOn;lanterns.forEach(l=>l.intensity=lightsOn?18:0);interiorLight.intensity=lightsOn?30:0;document.querySelector('#lightsBtn').classList.toggle('active',lightsOn)});
 const presets={dawn:{bg:0x9e9c88,fog:0x9b9a89,sun:1.5,hemi:1.45,exposure:1.0,label:'EARLY MORNING',caption:'OCTOBER · FIRST LIGHT'},noon:{bg:0xb8c1b2,fog:0xaeb8aa,sun:3.8,hemi:1.8,exposure:1.12,label:'CLEAR MIDDAY',caption:'OCTOBER · HIGH SUN'},dusk:{bg:0x77796b,fog:0x777d70,sun:3.2,hemi:1.25,exposure:1.05,label:'CLEAR EVENING',caption:'OCTOBER · LATE AFTERNOON'},night:{bg:0x151d27,fog:0x202a2b,sun:.22,hemi:.42,exposure:.72,label:'WOODLAND NIGHT',caption:'OCTOBER · AFTER DARK'}};
-let currentTime='dusk';function setTime(t){currentTime=t;const p=presets[t];scene.background.setHex(p.bg);scene.fog.color.setHex(p.fog);sun.intensity=p.sun;hemi.intensity=p.hemi;renderer.toneMappingExposure=p.exposure;document.querySelector('#weatherLabel').textContent=p.label;document.querySelector('#timeCaption').textContent=p.caption;document.querySelectorAll('[data-time]').forEach(b=>b.classList.toggle('active',b.dataset.time===t))}
+let currentTime='dusk';function setTime(t){ currentTime=t;const p=presets[t]; scene.background.setHex(p.bg);scene.fog.color.setHex(p.fog); sun.intensity=p.sun;hemi.intensity=p.hemi;renderer.toneMappingExposure=p.exposure; const sunPos={dawn:[-24,12,-5],noon:[-8,34,8],dusk:[-18,27,13],night:[12,9,-18]}[t]; sun.position.set(sunPos[0],sunPos[1],sunPos[2]); sun.color.setHex(t==='night'?0x9db8d8:(t==='noon'?0xfff1d2:0xffc58a)); sun.castShadow=t!=='night'; document.querySelector('#weatherLabel').textContent=p.label;document.querySelector('#timeCaption').textContent=p.caption; document.querySelectorAll('[data-time]').forEach(b=>b.classList.toggle('active',b.dataset.time===t));}
 document.querySelectorAll('[data-time]').forEach(b=>b.addEventListener('click',()=>setTime(b.dataset.time)));
 let weather='clear';function setWeather(w){weather=w;const fogs={clear:.012,cloud:.018,fog:.038,rain:.023};scene.fog.density=fogs[w];fill.intensity=w==='cloud'?.9:.6;rain.visible=w==='rain';rain.material.opacity=w==='rain'?.48:0;document.querySelectorAll('[data-weather]').forEach(b=>b.classList.toggle('active',b.dataset.weather===w));document.querySelector('#weatherLabel').textContent=w==='rain'?'LIGHT RAIN':w==='fog'?'MISTY WOODLAND':w==='cloud'?'OVERCAST':presets[currentTime].label}
 document.querySelectorAll('[data-weather]').forEach(b=>b.addEventListener('click',()=>setWeather(b.dataset.weather)));
