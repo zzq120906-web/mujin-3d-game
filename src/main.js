@@ -192,7 +192,7 @@ for(const side of [-1,1])for(let row=0;row<8;row++)for(let col=0;col<13;col++){c
 for(const z of [-4.35,4.35])box(cabin,11.4,.22,.28,woodDark,0,4.18,z);
 // Full plaster gable walls close the triangular gaps beneath both roof slopes.
 const gableShape=new THREE.Shape();
-gableShape.moveTo(-4.72,4.06);gableShape.lineTo(4.72,4.06);gableShape.lineTo(0,7.08);gableShape.close();
+gableShape.moveTo(-4.72,4.06);gableShape.lineTo(4.72,4.06);gableShape.lineTo(0,7.08);gableShape.closePath();
 function addGableWall(z){const g=new THREE.Mesh(new THREE.ShapeGeometry(gableShape,18),plaster);g.position.set(0,0,z);g.material.side=THREE.DoubleSide;g.castShadow=true;g.receiveShadow=true;cabin.add(g);}
 addGableWall(3.76);addGableWall(-3.76);
 for(const z of [-3.76,3.76])for(const x of [-4.65,4.65])box(cabin,.14,3.65,.16,woodDark,x,2.25,z);
