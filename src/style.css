@@ -15,3 +15,6 @@
 .mode-walk .walk-controls{display:flex!important}
 @media(min-width:701px){.mode-walk .walk-controls{bottom:34px}}
 #scene{touch-action:none}
+
+#doorBtn{border:1px solid #c9b17d66}
+@media(max-width:700px){#doorBtn{padding:9px 10px}.toolbar{max-width:calc(100vw - 12px)}}
