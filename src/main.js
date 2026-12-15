@@ -799,8 +799,17 @@ function createBridge() {
   deckSegment(rampUpEnd, mainEnd, bridge.deckHeight, bridge.deckHeight);
   deckSegment(mainEnd, end, bridge.deckHeight, 0.65);
 
+  // Six-lane bridge deck: 24 m motor carriageway plus walking/non-motor margins.
+  const marking = new THREE.MeshStandardMaterial({ color: 0xe8e1d0, roughness: 0.6 });
+  const walkway = new THREE.MeshStandardMaterial({ color: 0xbab8ae, roughness: 0.92 });
   for (const side of [-1, 1]) {
-    const sideZ = z + side * (width / 2 - 2.4);
+    const walkwayZ = z + side * 15.25;
+    addBox(layers.highway, (start + end) / 2, bridge.deckHeight + 0.70, walkwayZ,
+      end - start - 18, 0.08, 5.4, walkway, false, true);
+    addBox(layers.highway, (start + end) / 2, bridge.deckHeight + 0.74, z + side * 12.0,
+      end - start - 18, 0.025, 0.16, marking, false, false);
+
+    const sideZ = z + side * (width / 2 - 0.7);
     addBox(layers.highway, (start + end) / 2, bridge.deckHeight + 1.25, sideZ,
       end - start, 1.15, 0.7, railMat, false, true);
     for (let x = start + 14; x < end; x += 9) {
@@ -808,23 +817,17 @@ function createBridge() {
         railMat, false, false);
     }
   }
-
-  // Realistic six-lane deck: two-way motor lanes plus non-motor/walking margins.
-  const marking = new THREE.MeshStandardMaterial({ color: 0xe8e1d0, roughness: 0.6 });
+  // Dashed longitudinal lane markings across the six motor lanes.
   for (let x = start + 18; x < end - 12; x += 22) {
-    addBox(layers.highway, x, bridge.deckHeight + 0.72, z, 10, 0.025, 0.18, marking, false, false);
-  }
-  for (const side of [-1, 1]) {
-    addBox(layers.highway, (start + end) / 2, bridge.deckHeight + 0.74, z + side * 11.7,
-      end - start - 20, 0.025, 0.16, marking, false, false);
-    addBox(layers.highway, (start + end) / 2, bridge.deckHeight + 0.78, z + side * 15.3,
-      end - start - 20, 0.05, 4.2, new THREE.MeshStandardMaterial({ color: 0x777f71, roughness: 0.9 }), false, false);
+    for (const laneZ of [-8, -4, 0, 4, 8]) {
+      addBox(layers.highway, x, bridge.deckHeight + 0.72, z + laneZ, 10, 0.025, 0.14, marking, false, false);
+    }
   }
 
-  // Flower-vase piers support the bridge body outside the highway and canal clear zones.
-  const pierXs = [165, 290, 520, 680];
+  // Flower-vase piers support the level bridge body; none stand in the highway clear zone.
+  const pierXs = [165, 290, 420, 545];
   pierXs.forEach((x) => {
-    makeVasePier(x, z, bridge.deckHeight - 1.3);
+    makeVasePier(x, z, bridge.deckHeight - 1.05);
     addBox(layers.highway, x, bridge.deckHeight - 0.78, z, 18, 0.78, width + 1.8,
       concreteMat, true, true);
   });
