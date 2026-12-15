@@ -12,9 +12,9 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a111c);
 scene.fog = new THREE.Fog(0x182433, 58, 158);
 
-const camera = new THREE.PerspectiveCamera(23.5, innerWidth / innerHeight, 0.1, 240);
-const cameraHome = new THREE.Vector3(0.45, 1.72, 11.5);
-const lookHome = new THREE.Vector3(0.35, 3.15, -42);
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 260);
+const cameraHome = new THREE.Vector3(1.0, 1.72, 14.5);
+const lookHome = new THREE.Vector3(1.8, 1.15, -42);
 camera.position.copy(cameraHome);
 camera.lookAt(lookHome);
 
@@ -147,6 +147,7 @@ scene.add(room);
 box(room, 0.5, -0.16, 2.2, 15.5, 0.32, 22.5, concrete, { cast: false });
 box(room, -5.35, 2.65, 2.2, 0.22, 5.3, 22.5, concrete);
 box(room, 1.7, 5.34, 2.2, 14.3, 0.18, 22.5, ceilingMat, { cast: false });
+box(room, 8.42, 2.65, 2.2, 0.22, 5.3, 22.5, concrete);
 box(room, -3.75, 2.62, -1.73, 2.95, 5.1, 0.12, wood);
 for (let i = 0; i < 14; i++) {
   box(room, -5.08 + i * 0.205, 2.62, -1.655, 0.018, 4.94, 0.025, woodDark, { cast: false });
@@ -154,6 +155,112 @@ for (let i = 0; i < 14; i++) {
 box(room, -2.18, 0.12, -1.69, 0.08, 0.22, 0.12, blackMetal, { cast: false });
 box(room, -3.9, 0.16, 2.4, 2.4, 0.32, 1.25, wood, { cast: true });
 box(room, -3.9, 0.34, 2.4, 2.42, 0.055, 1.27, stone, { cast: false });
+
+// Bedroom furniture: a low upholstered bed on the left, with layered, tactile linen.
+function wovenFabricTexture(base, seed = 1) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, 512, 512);
+  let n = seed >>> 0;
+  const rnd = () => ((n = (n * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < 11000; i++) {
+    const x = rnd() * 512, y = rnd() * 512;
+    const light = rnd() > 0.5;
+    ctx.strokeStyle = light ? 'rgba(255,255,255,0.075)' : 'rgba(20,16,13,0.09)';
+    ctx.lineWidth = 0.6 + rnd() * 0.8;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 1.5 + rnd() * 3, y + (rnd() - 0.5) * 1.4);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2.5, 3.5);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+  return tex;
+}
+const linenMap = wovenFabricTexture('#b6aa98', 19);
+const duvetMat = new THREE.MeshStandardMaterial({
+  color: 0xe0d8ca, map: linenMap, roughness: 0.96, bumpMap: linenMap, bumpScale: 0.045
+});
+const pillowMat = new THREE.MeshStandardMaterial({
+  color: 0xc9c0b2, map: linenMap, roughness: 0.98, bumpMap: linenMap, bumpScale: 0.035
+});
+const upholsteryMat = new THREE.MeshStandardMaterial({
+  color: 0x625c54, map: linenMap, roughness: 0.94, bumpMap: linenMap, bumpScale: 0.025
+});
+const bed = new THREE.Group();
+bed.position.set(-2.0, 0, 2.0);
+room.add(bed);
+box(bed, 0, 0.24, 0, 3.45, 0.42, 4.45, woodDark);
+box(bed, 0, 0.49, 0.02, 3.28, 0.34, 4.28, upholsteryMat);
+box(bed, 0, 0.76, -1.92, 3.52, 1.28, 0.22, upholsteryMat);
+// Slightly crowned mattress and softly rounded pillow forms.
+const mattress = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.3, 4.12), duvetMat);
+mattress.position.set(0, 0.83, 0.02);
+bed.add(mattress);
+function softPillow(x, z, rotation = 0) {
+  const pillow = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), pillowMat);
+  pillow.scale.set(0.77, 0.16, 0.48);
+  pillow.position.set(x, 1.055, z);
+  pillow.rotation.y = rotation;
+  bed.add(pillow);
+}
+softPillow(-0.78, -1.43, -0.08);
+softPillow(0.78, -1.43, 0.08);
+// A draped duvet with low, irregular folds rather than a flat rectangular slab.
+const clothGeometry = new THREE.PlaneGeometry(3.05, 3.25, 42, 48);
+const clothPositions = clothGeometry.attributes.position;
+for (let i = 0; i < clothPositions.count; i++) {
+  const x = clothPositions.getX(i);
+  const y = clothPositions.getY(i);
+  const edge = Math.pow(Math.abs(x) / 1.525, 2.2);
+  const folds = Math.sin(y * 7.2 + x * 2.1) * 0.035
+    + Math.sin(y * 13.5 - x * 3.7) * 0.014
+    + Math.cos(x * 8.5 + y * 1.8) * 0.018;
+  const drape = edge * (0.07 + 0.09 * (0.5 + 0.5 * Math.sin(y * 3.0)));
+  clothPositions.setZ(i, folds + drape);
+}
+clothGeometry.computeVertexNormals();
+const duvet = new THREE.Mesh(clothGeometry, duvetMat);
+duvet.rotation.x = -Math.PI / 2;
+duvet.position.set(0, 1.01, 0.42);
+duvet.castShadow = true;
+duvet.receiveShadow = true;
+bed.add(duvet);
+// Hanging side folds give the duvet visible thickness and weight.
+for (let side of [-1, 1]) {
+  const sideCloth = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.32, 2.9, 1, 8, 18), duvetMat);
+  sideCloth.position.set(side * 1.48, 0.91, 0.55);
+  bed.add(sideCloth);
+}
+
+// Full-height walnut wardrobe on the right, with recessed door panels and slim metal pulls.
+const walnutMap = noiseTexture('#59402d', 22000, 14);
+walnutMap.repeat.set(1.2, 5.5);
+const walnut = new THREE.MeshStandardMaterial({
+  color: 0x9a7654, map: walnutMap, roughness: 0.62, metalness: 0.025
+});
+const walnutDark = new THREE.MeshStandardMaterial({ color: 0x38291f, roughness: 0.7 });
+const wardrobeMetal = new THREE.MeshStandardMaterial({ color: 0x9b866b, metalness: 0.78, roughness: 0.3 });
+const wardrobe = new THREE.Group();
+wardrobe.position.set(6.0, 0, 1.0);
+room.add(wardrobe);
+box(wardrobe, 0, 2.45, 0, 2.45, 4.9, 0.92, walnutDark);
+box(wardrobe, 0, 2.48, -0.49, 2.38, 4.82, 0.07, walnut);
+for (let i = 0; i < 3; i++) {
+  const x = -0.79 + i * 0.79;
+  box(wardrobe, x, 2.48, -0.435, 0.755, 4.68, 0.055, walnut);
+  box(wardrobe, x + 0.29, 2.47, -0.395, 0.018, 4.35, 0.012, walnutDark, { cast: false });
+  const pull = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.42, 12), wardrobeMetal);
+  pull.position.set(x + 0.31, 2.45, -0.34);
+  wardrobe.add(pull);
+}
+box(wardrobe, 0, 4.98, 0, 2.58, 0.12, 1.02, walnut);
+box(wardrobe, 0, 0.08, 0, 2.58, 0.16, 1.02, walnutDark);
 
 // Subtle ceiling reveal and a thin recessed warm-white architectural line.
 const warmStrip = new THREE.MeshBasicMaterial({ color: 0x9b7451 });
@@ -171,7 +278,7 @@ const linen = new THREE.MeshStandardMaterial({
   emissiveIntensity: 0.14
 });
 const lamp = new THREE.Group();
-lamp.position.set(-2.35, 0, 0.35);
+lamp.position.set(-4.45, 0, 0.35);
 room.add(lamp);
 const base = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.29, 0.055, 40), brass);
 base.position.y = 0.035;
@@ -190,7 +297,7 @@ const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), bulbMat);
 bulb.position.y = 1.56;
 lamp.add(bulb);
 const lampLight = new THREE.PointLight(0xffbd7b, 24, 11, 2);
-lampLight.position.set(-2.35, 1.68, 0.35);
+lampLight.position.set(-4.45, 1.68, 0.35);
 lampLight.castShadow = true;
 lampLight.shadow.mapSize.set(768, 768);
 lampLight.shadow.bias = -0.00018;
@@ -348,63 +455,102 @@ function seeded(seed) {
 const city = new THREE.Group();
 scene.add(city);
 const towerPositions = [
-  [-32, -69, 8, 34, 7], [-23, -53, 8, 25, 8], [-13, -83, 11, 48, 9],
-  [-4, -61, 7, 31, 6], [5, -94, 10, 57, 9], [16, -68, 8, 37, 7],
-  [26, -89, 10, 51, 8], [37, -75, 8, 40, 7], [46, -103, 11, 62, 9],
-  [-42, -105, 10, 47, 8], [-34, -43, 7, 18, 6], [-18, -112, 8, 32, 7],
-  [1, -121, 12, 45, 10], [20, -119, 8, 33, 7], [34, -126, 9, 42, 8]
+  [-38, -84, 13, 58, 10, 0], [-23, -65, 9, 43, 8, 1], [-9, -98, 15, 78, 12, 2],
+  [8, -73, 11, 52, 9, 3], [25, -108, 16, 88, 13, 4], [43, -83, 12, 61, 10, 5],
+  [-49, -119, 11, 66, 9, 1], [-31, -135, 18, 92, 14, 2], [-5, -145, 12, 72, 10, 5],
+  [17, -139, 10, 57, 9, 3], [39, -143, 19, 96, 15, 4], [56, -118, 10, 48, 8, 1],
+  [-57, -76, 9, 39, 8, 5], [-15, -58, 8, 35, 7, 3], [31, -57, 9, 46, 8, 2],
+  [3, -166, 14, 83, 11, 0], [53, -166, 13, 74, 10, 4], [-39, -166, 12, 62, 9, 1]
 ];
+city.position.y = -25;
 towerPositions.forEach((spec, index) => {
-  const [x, z, width, height, depth] = spec;
+  const [x, z, width, height, depth, style] = spec;
   const material = makeFacade(9241 + index * 97);
-  const tower = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material);
-  tower.position.set(x, height / 2 - 0.2, z);
-  tower.castShadow = false;
-  tower.receiveShadow = false;
-  city.add(tower);
+  const towerGroup = new THREE.Group();
+  towerGroup.position.set(x, 0, z);
+  city.add(towerGroup);
+  const main = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material);
+  main.position.y = height / 2;
+  main.castShadow = false;
+  main.receiveShadow = false;
+  towerGroup.add(main);
 
   const roofMat = new THREE.MeshStandardMaterial({
-    color: 0x202c37,
-    roughness: 0.52,
-    metalness: 0.42
+    color: style % 2 ? 0x26313a : 0x1c2933,
+    roughness: 0.46, metalness: 0.48
   });
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(width + 0.22, 0.24, depth + 0.22), roofMat);
-  roof.position.set(x, height - 0.05, z);
-  city.add(roof);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(width + 0.45, 0.42, depth + 0.45), roofMat);
+  roof.position.y = height + 0.12;
+  towerGroup.add(roof);
 
-  if (height > 38) {
-    const crown = new THREE.Mesh(
-      new THREE.BoxGeometry(width * 0.34, 2.2, depth * 0.35),
-      new THREE.MeshStandardMaterial({ color: 0x182632, roughness: 0.32, metalness: 0.64 })
-    );
-    crown.position.set(x, height + 1.1, z);
-    city.add(crown);
+  // Distinct tower silhouettes: stepped crowns, terraces, corner cores and vertical fins.
+  if (style === 0 || style === 4) {
+    const upper = new THREE.Mesh(new THREE.BoxGeometry(width * 0.68, height * 0.12, depth * 0.72), material);
+    upper.position.set(width * 0.12, height * 0.94, 0);
+    towerGroup.add(upper);
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(width * 0.34, 3.2, depth * 0.42), roofMat);
+    crown.position.set(-width * 0.16, height + 2.0, 0);
+    towerGroup.add(crown);
+  } else if (style === 1) {
+    for (let level = 1; level <= 4; level++) {
+      const balcony = new THREE.Mesh(new THREE.BoxGeometry(width + 1.0, 0.28, depth + 0.75), roofMat);
+      balcony.position.set(0, height * (level / 5), 0);
+      towerGroup.add(balcony);
+    }
+  } else if (style === 2) {
+    const sideWing = new THREE.Mesh(new THREE.BoxGeometry(width * 0.28, height * 0.72, depth + 1.1), material);
+    sideWing.position.set(width * 0.42, height * 0.36, 0);
+    towerGroup.add(sideWing);
+    const setback = new THREE.Mesh(new THREE.BoxGeometry(width * 0.76, height * 0.18, depth * 0.8), roofMat);
+    setback.position.set(-width * 0.1, height * 0.91, 0);
+    towerGroup.add(setback);
+  } else if (style === 3) {
+    for (let fin = -2; fin <= 2; fin++) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.16, height, 0.24), roofMat);
+      rib.position.set(fin * width * 0.18, height / 2, depth / 2 + 0.12);
+      towerGroup.add(rib);
+    }
+  } else {
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(width * 0.36, width * 0.48, 4.2, 6), roofMat);
+    crown.position.y = height + 2.25;
+    towerGroup.add(crown);
   }
 
-  // A handful of dim rooftop beacons, deliberately restrained.
-  if (index % 3 === 0) {
-    const beacon = new THREE.Mesh(
-      new THREE.SphereGeometry(0.11, 8, 8),
-      new THREE.MeshBasicMaterial({ color: 0x9c4c42 })
+  // Each tower gets a distinct material treatment and a visible podium at its base.
+  const podiumHeight = 5 + (index % 4) * 1.4;
+  const podium = new THREE.Mesh(new THREE.BoxGeometry(width * 1.45, podiumHeight, depth * 1.42), roofMat);
+  podium.position.y = podiumHeight / 2;
+  towerGroup.add(podium);
+
+  if (index % 2 === 0) {
+    const roofGarden = new THREE.Mesh(
+      new THREE.BoxGeometry(width * 0.48, 0.18, depth * 0.4),
+      new THREE.MeshStandardMaterial({ color: 0x34443b, roughness: 0.9 })
     );
-    beacon.position.set(x + width * 0.35, height + 0.16, z);
-    city.add(beacon);
+    roofGarden.position.set(-width * 0.18, height + 0.42, 0);
+    towerGroup.add(roofGarden);
   }
 });
 
 // Lower, denser residential blocks create depth between the towers and the horizon.
 const lowBlocks = [];
 const randCity = seeded(337);
-for (let i = 0; i < 54; i++) {
-  const x = -54 + randCity() * 108;
-  const z = -31 - randCity() * 80;
-  const w = 3.4 + randCity() * 5.4;
-  const d = 3 + randCity() * 5.5;
-  const h = 5 + randCity() * 13;
+for (let i = 0; i < 66; i++) {
+  const x = -66 + randCity() * 132;
+  const z = -36 - randCity() * 112;
+  const w = 4 + randCity() * 9;
+  const d = 4 + randCity() * 8;
+  const h = 9 + randCity() * 24;
   const mat = makeFacade(7000 + i * 31);
   const block = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-  block.position.set(x, h / 2 - 0.35, z);
+  block.position.set(x, h / 2, z);
   city.add(block);
+  if (i % 4 === 0) {
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(w * 0.72, 1.2, d * 0.7),
+      new THREE.MeshStandardMaterial({ color: 0x27333b, roughness: 0.55, metalness: 0.4 }));
+    roof.position.set(x, h + 0.5, z);
+    city.add(roof);
+  }
   lowBlocks.push(block);
 }
 
