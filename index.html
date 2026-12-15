@@ -1,106 +1,26 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#bfc0bd">
-<title>废弃村庄 · 第一人称测试场</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#090f18">
+  <meta name="description" content="A cinematic night view from a quiet luxury apartment.">
+  <title>Night Residence</title>
+  <style>
+    *{box-sizing:border-box}
+    html,body,#scene{width:100%;height:100%;margin:0;overflow:hidden;background:#080e16}
+    body{touch-action:none}
+    canvas{display:block;width:100%;height:100%;touch-action:none}
+    #loading{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:#080e16;transition:opacity .8s ease}
+    #loading:after{content:"";width:34px;height:34px;border:1px solid #66717d;border-top-color:#d4b58c;border-radius:50%;animation:spin 1s linear infinite}
+    #loading.done{opacity:0;pointer-events:none}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @media(prefers-reduced-motion:reduce){#loading:after{animation-duration:3s}}
+  </style>
 </head>
 <body>
-<div id="app">
- <div id="loading"><div class="eyebrow">FIELD TEST / BUILD 0.4</div><h1>废弃村庄</h1><p>正在构建村落街区、建筑立面与环境模型…</p><div class="loadline"><i></i></div></div>
- <div id="hud" class="hidden">
-  <header><b>FIELD TEST / 0.3</b><span>废弃村庄 · 第一人称</span><strong id="clock">15:00</strong><small id="movementMode">待机</small></header>
-  <div id="start-screen"><button id="startButton">进入训练场</button></div>
-  <div id="rig-status">手臂模型加载中…</div>
-  <div id="crosshair"></div>
-  <div id="compass" aria-label="方向指示"><span>N</span><i></i><b id="heading">000°</b></div>
-  <div id="objective"><small>FIELD STATUS</small><strong>区域探索</strong><span>废弃村庄 · 训练区域</span></div>
-  <div id="stamina"><span>体力 <b id="staminaText">100</b></span><i><em id="staminaFill"></em></i></div>
-  <div id="touch-ui">
-   <div id="stick-zone"><div id="stick-base"><div id="stick-knob"></div></div><span class="stick-label">移动</span></div>
-   <div id="actions" aria-label="第一人称操作按钮">
-    <button data-action="knifeAttack" class="action-main" aria-label="近战攻击"><b>攻击</b><span>近战</span></button>
-    <button data-action="jump" class="action-main" aria-label="跳跃或攀爬"><b>跳 / 攀</b></button>
-    <button data-action="knifeInspect" class="action-small" aria-label="检视刀具"><b>V</b><span>检视</span></button>
-    <button data-action="crouch" class="action-small" aria-label="蹲下"><b>C</b><span>蹲</span></button>
-    <button data-action="prone" class="action-small" aria-label="趴下"><b>Z</b><span>趴</span></button>
-    <button data-action="knifeSwitch" class="action-small" aria-label="收刀或持刀"><b>G</b><span>收刀</span></button>
-    <button data-action="sprint" class="action-small" aria-label="按住冲刺"><b>冲刺</b><span>按住</span></button>
-   </div>
-   <div id="utility-actions">
-    <button data-action="interact"><b>F</b><span>交互</span></button>
-    <button data-action="inventory"><b>Tab</b><span>背包</span></button>
-    <button data-action="map"><b>M</b><span>地图</span></button>
-    <button data-action="pause"><b>Ⅱ</b><span>暂停</span></button>
-   </div>
-   <div id="look-hint">右侧空白区域滑动观察</div>
-  </div>
-  <div id="desktop-hint">WASD 移动 · Shift 冲刺 · Space 跳跃 / 攀爬 · C 蹲 · Z 趴 · 鼠标左键攻击 · V 检视 · G 收刀 / 持刀 · F 交互 · Tab 背包 · M 地图 · Esc 暂停</div>
-  <button id="gear" aria-label="键位设置">⚙</button>
-  <section id="settings" class="hidden">
-   <div class="settings-card">
-    <button id="exitEditor" class="close" aria-label="退出键位设置">×</button>
-    <h2>键位与操作设置</h2>
-    <p id="editorHint">编辑模式下，直接拖动游戏画面中的按键调整位置；滑块调整按键大小、摇杆大小和透明度，保存后记住本设备设置。</p>
-    <div id="keyLegend">
-     <span><b>左侧摇杆</b> 移动 / 深推冲刺</span>
-     <span><b>右侧滑动</b> 转动视角</span>
-     <span><b>攻击</b> 近战动作</span>
-     <span><b>跳 / 攀</b> 按前方障碍判断</span>
-     <span><b>蹲 / 趴</b> 姿态切换</span>
-     <span><b>检视 / 收刀</b> V / G</span>
-     <span><b>交互 / 背包</b> F / Tab</span>
-     <span><b>地图 / 暂停</b> M / Esc</span>
-    </div>
-    <label>按键大小 <input id="buttonSize" type="range" min="44" max="96" value="64"></label>
-    <label>摇杆大小 <input id="stickSize" type="range" min="110" max="220" value="154"></label>
-    <label>按键透明度 <input id="opacity" type="range" min="20" max="100" value="78"></label>
-    <label>角色服装配色 <select id="characterSkin"><option value="field">野外灰</option><option value="olive">橄榄绿</option><option value="urban">城市浅灰</option></select></label>
-    <label>视角灵敏度 <input id="sensitivity" type="range" min="30" max="180" value="100"></label>
-    <div class="editor-actions"><button id="resetKeys">恢复默认</button><button id="saveKeys" class="primary">保存键位</button></div>
-   </div>
-  </section>
-  <section id="confirmExit" class="hidden">
-   <div class="confirm-card"><h3>键位尚未保存</h3><p>当前调整还没有保存，退出前要保存新键位吗？</p><div class="editor-actions"><button id="cancelExit">继续调整</button><button id="discardExit">不保存退出</button><button id="saveExit" class="primary">保存并退出</button></div></div>
-  </section>
-  <section id="gamePanel" class="hidden">
-   <div class="game-panel-card">
-    <button id="closeGamePanel" class="close" aria-label="关闭面板">×</button>
-    <h2 id="gamePanelTitle">背包</h2>
-    <p id="gamePanelBody"></p>
-    <button id="resumeGame">返回游戏</button>
-   </div>
-  </section>
-  <div id="toast"></div>
- </div>
-</div>
-<script>
-(function(){
-  function showBootError(message){
-    var loading=document.getElementById('loading');
-    if(!loading)return;
-    loading.innerHTML='<div class="eyebrow">STARTUP ERROR</div><h1>启动失败</h1><p style="max-width:min(86vw,620px);line-height:1.8;text-align:center;letter-spacing:0">'+String(message).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})+'</p><p style="letter-spacing:0">请检查网络后刷新；如果问题持续，请把这段错误信息截图发来。</p><button id="retryBoot" style="margin-top:18px;padding:12px 24px;background:#333;color:white;border:0">重新加载</button>';
-    var retry=document.getElementById('retryBoot');
-    if(retry)retry.addEventListener('click',function(){location.reload()});
-  }
-  window.addEventListener('error',function(event){
-    if(event.message)showBootError(event.message);
-    else if(event.target&&event.target.src)showBootError('资源加载失败：'+event.target.src);
-  },true);
-  window.addEventListener('unhandledrejection',function(event){
-    var reason=event.reason;
-    showBootError(reason&&reason.message?reason.message:String(reason||'未知异步错误'));
-  });
-  setTimeout(function(){
-    var loading=document.getElementById('loading');
-    var hud=document.getElementById('hud');
-    if(loading&&!loading.classList.contains('hidden')&&hud&&hud.classList.contains('hidden')){
-      showBootError('游戏初始化超时。可能是脚本或模型资源未能加载。');
-    }
-  },15000);
-})();
-</script>
-<script type="module" src="./src/main.js"></script>
+  <main id="scene" aria-label="Cinematic luxury apartment night scene"></main>
+  <div id="loading" aria-hidden="true"></div>
+  <script type="module" src="./src/apartment.js"></script>
 </body>
 </html>
