@@ -1327,15 +1327,18 @@ function resize() {
 }
 window.addEventListener('resize', resize, { passive: true });
 
-try {
-  await buildScene();
-  updateLighting(currentTime);
-  $('loading').classList.add('finished');
-  showToast('苏家屯三维场景已在本地生成，无需连接地图数据服务。');
-} catch (error) {
-  console.error('City model generation failed:', error);
-  $('loading').innerHTML = '<div class="loading-error">!</div><div><strong>三维场景生成失败</strong><span>请刷新页面，或更换支持 WebGL 的浏览器。</span></div>';
+async function initializeCityScene() {
+  try {
+    await buildScene();
+    updateLighting(currentTime);
+    $('loading').classList.add('finished');
+    showToast('苏家屯三维场景已在本地生成，无需连接地图数据服务。');
+  } catch (error) {
+    console.error('City model generation failed:', error);
+    $('loading').innerHTML = '<div class="loading-error">!</div><div><strong>三维场景生成失败</strong><span>请刷新页面，或更换支持 WebGL 的浏览器。</span></div>';
+  }
 }
+initializeCityScene();
 
 const clock = new THREE.Clock();
 function animate() {
