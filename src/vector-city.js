@@ -27,7 +27,7 @@ export function createVectorCity(THREE, geojson, parent, projection) {
   const parkMaterial = new THREE.MeshStandardMaterial({ color: 0x66805c, roughness: 0.98, side: THREE.DoubleSide });
   const waterMaterial = new THREE.MeshStandardMaterial({ color: 0x668d9a, roughness: 0.28, metalness: 0.08, side: THREE.DoubleSide });
   const railMaterial = new THREE.MeshStandardMaterial({ color: 0x515b5a, roughness: 0.5, metalness: 0.68 });
-  const stats = { buildings: 0, roads: 0, railways: 0, parks: 0, waterways: 0 };
+  const stats = { buildings: 0, roads: 0, railways: 0, parks: 0, waterways: 0, buildingBounds: [] };
 
   function addPolygon(ring, material, y, height = 0) {
     if (!ring || ring.length < 4) return;
@@ -81,6 +81,13 @@ export function createVectorCity(THREE, geojson, parent, projection) {
         if (isBuilding) {
           const levels = Number(tags['building:levels'] || tags.levels || 3);
           const height = Number.parseFloat(tags.height) || Math.max(8, Math.min(60, levels * 3.05));
+          const footprint = ring.map((coordinate) => localPoint(coordinate, projection));
+          stats.buildingBounds.push({
+            minX: Math.min(...footprint.map(point => point[0])),
+            maxX: Math.max(...footprint.map(point => point[0])),
+            minZ: Math.min(...footprint.map(point => point[1])),
+            maxZ: Math.max(...footprint.map(point => point[1]))
+          });
           addPolygon(ring, buildingMaterial, 0.25, height);
           stats.buildings++;
         } else if (isPark) {
