@@ -5,9 +5,9 @@ import './style.css';
 const loadingScreen=document.querySelector('#loading');
 const loadingSub=document.querySelector('.loading-sub');
 let firstFrameRendered=false;
-function showBootError(message){if(loadingSub)loadingSub.textContent=('无法启动：'+String(message||'未知错误')).slice(0,100);if(loadingScreen){loadingScreen.style.opacity='1';loadingScreen.style.display='flex'}}
-window.addEventListener('error',e=>showBootError(e.message||'脚本运行错误'));
-window.addEventListener('unhandledrejection',e=>showBootError(e.reason?.message||e.reason||'异步初始化失败'));
+function showBootError(message,stack=''){if(loadingSub)loadingSub.textContent=('启动错误：'+String(message||'未知错误')+' '+String(stack||'').replace(/https?:\\/\\/[^\\s)]+/g,'').slice(0,180)).slice(0,260);if(loadingScreen){loadingScreen.style.opacity='1';loadingScreen.style.display='flex'}}
+window.addEventListener('error',e=>showBootError(e.message||'脚本运行错误',e.error?.stack||''));
+window.addEventListener('unhandledrejection',e=>showBootError(e.reason?.message||e.reason||'异步初始化失败',e.reason?.stack||''));
 setTimeout(()=>{if(!firstFrameRendered&&loadingSub)loadingSub.textContent='场景仍在启动，请检查 WebGL 或刷新页面';},15000);
 
 const canvas=document.querySelector('#scene');
