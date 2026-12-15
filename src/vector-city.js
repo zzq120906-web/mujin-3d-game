@@ -16,13 +16,6 @@ function localPoint(coordinate, projection) {
   ];
 }
 
-function polygonShape(ring, projection) {
-  if (!ring || ring.length < 4) return null;
-  const points = ring.map((coordinate) => localPoint(coordinate, projection));
-  const shape = new (globalThis.__THREE_SHAPE__ || Object)();
-  return points;
-}
-
 export function createVectorCity(THREE, geojson, parent, projection) {
   const features = Array.isArray(geojson?.features) ? geojson.features : [];
   const buildingMaterial = new THREE.MeshStandardMaterial({ color: 0xc3b6a2, roughness: 0.91 });
