@@ -1,9 +1,6 @@
 import * as THREE from 'three';
 // Module-scope pond state: shared by scene construction and the render loop.
 let koi = [];
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import './style.css';
 // Keep the loading screen diagnostic instead of leaving users with an endless spinner.
 const loadingScreen=document.querySelector('#loading');
@@ -26,11 +23,7 @@ renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
-// Cinematic depth of field: subtle lens blur, deliberately restrained for tablet GPUs.
-const composer=new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene,camera));
-const bokehPass=new BokehPass(scene,camera,{focus:26,aperture:isTouchDevice?.000012:.000018,maxblur:isTouchDevice?.0025:.004,width:innerWidth,height:innerHeight});
-composer.addPass(bokehPass);
+// Direct renderer path: avoid post-processing resource lifecycle incompatibilities in mobile Safari.
 
 
 const hemi=new THREE.HemisphereLight(0xc8d3c7,0x29251d,1.25);scene.add(hemi);
@@ -529,7 +522,7 @@ let prev=performance.now();function animate(now){requestAnimationFrame(animate);
 function blocked(x,z){if(Math.abs(x)>24||z< -25||z>30)return true;if(z>3.48&&z<4.02){if(Math.abs(x)<.78)return !doorOpen;return true}if(x< -4.62+r||x>4.62-r)return Math.abs(z)<3.55;if(z< -3.48&&Math.abs(x)<4.62)return true;if(z>3.48&&Math.abs(x)>4.62)return true;return false}
 if(!blocked(next.x,camera.position.z))camera.position.x=next.x;if(!blocked(camera.position.x,next.z))camera.position.z=next.z;
 camera.position.x=THREE.MathUtils.clamp(camera.position.x,-24,24);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-25,30);camera.position.y=1.7+Math.sin(now*.008)*.018*(mag>.08?1:0);
-fireCore.scale.y=.82+Math.sin(now*.012)*.12;fireCore.rotation.z=Math.sin(now*.009)*.08;fireGlow.intensity=2.3+Math.sin(now*.018)*.8;}const pos=motes.geometry.attributes.position;for(let i=0;i<moteCount;i++){pos.array[i*3+1]+=.0015;if(pos.array[i*3+1]>8)pos.array[i*3+1]=0}pos.needsUpdate=true;waterTint.material.roughness=.16+Math.sin(now*.0008)*.025;if(audioContext&&birdsEnabled&&audioContext.currentTime>nextBirdAt){birdCall();nextBirdAt=audioContext.currentTime+5+Math.random()*8}composer.render();if(!firstFrameRendered){firstFrameRendered=true;if(loadingScreen){loadingScreen.style.opacity='0';setTimeout(()=>loadingScreen.remove(),900)}}}
+fireCore.scale.y=.82+Math.sin(now*.012)*.12;fireCore.rotation.z=Math.sin(now*.009)*.08;fireGlow.intensity=2.3+Math.sin(now*.018)*.8;}const pos=motes.geometry.attributes.position;for(let i=0;i<moteCount;i++){pos.array[i*3+1]+=.0015;if(pos.array[i*3+1]>8)pos.array[i*3+1]=0}pos.needsUpdate=true;waterTint.material.roughness=.16+Math.sin(now*.0008)*.025;if(audioContext&&birdsEnabled&&audioContext.currentTime>nextBirdAt){birdCall();nextBirdAt=audioContext.currentTime+5+Math.random()*8}renderer.render(scene,camera);if(!firstFrameRendered){firstFrameRendered=true;if(loadingScreen){loadingScreen.style.opacity='0';setTimeout(()=>loadingScreen.remove(),900)}}}
 requestAnimationFrame(animate);
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,isTouchDevice?1.2:1.5));composer.setSize(innerWidth,innerHeight)});
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,isTouchDevice?1.2:1.5));});
 // The loading overlay is dismissed only after the first successful WebGL frame.
