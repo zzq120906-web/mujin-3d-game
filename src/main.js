@@ -174,7 +174,7 @@ function wallPanelZ(z1,z2,y1=0,y2=wallY,x=4.86){
 // Side walls and rear wall form a continuous shell; the right wall is cut only for its two windows.
 box(cabin,.30,wallY,7.78,plaster,-4.86,wallMid,0);
 box(cabin,10.0,wallY,.30,plaster,0,wallMid,-3.78);
-for(const [a,b] of [[-5,-2.475],[-2.475,-.925],[-.925,.725],[.725,2.275],[2.275,5]]){
+for(const [a,b] of [[-3.89,-2.475],[-2.475,-.925],[-.925,.725],[.725,2.275],[2.275,3.89]]){
   if((a===-2.475&&b===-.925)||(a===.725&&b===2.275)){
     wallPanelZ(a,b,0,1.55);wallPanelZ(a,b,3.35,wallY);
   }else wallPanelZ(a,b);
@@ -204,7 +204,7 @@ for(const side of [-1,1])for(let row=0;row<8;row++)for(let col=0;col<13;col++){c
 for(const z of [-4.35,4.35])box(cabin,11.4,.22,.28,woodDark,0,4.18,z);
 // Full plaster gable walls close the triangular gaps beneath both roof slopes.
 const gableShape=new THREE.Shape();
-gableShape.moveTo(-4.72,4.06);gableShape.lineTo(4.72,4.06);gableShape.lineTo(0,7.08);gableShape.closePath();
+gableShape.moveTo(-5.55,4.20);gableShape.lineTo(5.55,4.20);gableShape.lineTo(0,7.30);gableShape.closePath();
 function addGableWall(z){const g=new THREE.Mesh(new THREE.ShapeGeometry(gableShape,18),plaster);g.position.set(0,0,z);g.material.side=THREE.DoubleSide;g.castShadow=true;g.receiveShadow=true;cabin.add(g);}
 addGableWall(3.76);addGableWall(-3.76);
 for(const z of [-3.76,3.76])for(const x of [-4.65,4.65])box(cabin,.14,3.65,.16,woodDark,x,2.25,z);
@@ -213,7 +213,7 @@ for(const z of [-3.76,3.76])for(const x of [-4.65,4.65])box(cabin,.14,3.65,.16,w
 const glass=new THREE.MeshPhysicalMaterial({color:0xf5c987,emissive:0xffa94f,emissiveIntensity:.42,roughness:.12,metalness:.04,transmission:.58,thickness:.08,transparent:true,opacity:.62,side:THREE.DoubleSide});
 const windowDrops=[];function addWindowDrops(x){for(let i=0;i<7;i++){const drop=new THREE.Mesh(new THREE.SphereGeometry(.025+Math.random()*.018,7,6),new THREE.MeshPhysicalMaterial({color:0xc9dce0,transparent:true,opacity:0,roughness:.05,metalness:.1,transmission:.7}));drop.position.set(x- .55+Math.random()*1.1,1.8+Math.random()*1.25,3.91);cabin.add(drop);windowDrops.push({mesh:drop,baseY:drop.position.y,phase:Math.random()*6.28})}}
 function windowUnit(x,y,z,rot=0){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;box(g,1.55,1.8,.13,woodDark,0,0,0);box(g,1.32,1.55,.06,glass,0,0,.08);box(g,.09,1.6,.1,woodLight,0,0,.14);box(g,1.4,.09,.1,woodLight,0,0,.14);box(g,.07,1.55,.1,woodDark,-.36,0,.15);box(g,.07,1.55,.1,woodDark,.36,0,.15);cabin.add(g)}
-windowUnit(-3,2.45,3.88);windowUnit(3,2.45,3.88);addWindowDrops(-3);addWindowDrops(3);windowUnit(4.99,2.45,-1.7,Math.PI/2);windowUnit(4.99,2.45,1.5,Math.PI/2);
+windowUnit(-3,2.45,3.88);windowUnit(3,2.45,3.88);addWindowDrops(-3);addWindowDrops(3);windowUnit(4.93,2.45,-1.7,Math.PI/2);windowUnit(4.93,2.45,1.5,Math.PI/2);
 const doorPivot=new THREE.Group();doorPivot.position.set(-.72,0,3.83);cabin.add(doorPivot);
 box(doorPivot,1.44,2.65,.18,woodDark,.72,2.15,0);box(doorPivot,1.2,2.4,.05,woodLight,.72,2.15,.11);box(doorPivot,.9,2.05,.04,woodDark,.72,2.15,.15);
 const doorHandle=new THREE.Mesh(new THREE.SphereGeometry(.075,12,8),new THREE.MeshStandardMaterial({color:0xb28a4c,metalness:.78,roughness:.25}));doorHandle.position.set(1.17,2.12,.2);doorPivot.add(doorHandle);
