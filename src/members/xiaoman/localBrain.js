@@ -1,5 +1,3 @@
-import { } from "noop";
-
 export const XIAOMAN_MODEL_ID = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
 let engine = null;
 let enginePromise = null;
