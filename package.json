@@ -1,5 +1,5 @@
 {
-  "name": "fern-hollow-forest-cabin",
+  "name": "four-person-shared-room",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -7,9 +7,6 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0"
-  },
-  "dependencies": {
-    "three": "^0.180.0"
   },
   "devDependencies": {
     "vite": "^6.4.1"
