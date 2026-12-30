@@ -1,14 +1,6 @@
 import { defineMemberModule } from "../../core/memberContract.js";
 
-const MOODS = [
-  { id: "sunny", label: "今天有精神", symbol: "☀", hint: "想做点有意思的事情。" },
-  { id: "calm", label: "安安静静", symbol: "☁", hint: "慢慢来就好，不着急。" },
-  { id: "curious", label: "好奇心上线", symbol: "✳", hint: "脑袋里又冒出新问题啦。" },
-  { id: "sleepy", label: "有点困困", symbol: "☾", hint: "今天想把节奏放慢一点。" }
-];
-
 const NOTE_KEY = "personal-notes.v1";
-const MOOD_KEY = "mood.v1";
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -25,11 +17,6 @@ function loadNotes(room, memberId) {
   return Array.isArray(value)
     ? value.filter((item) => item && typeof item.id === "string" && typeof item.text === "string").slice(0, 30)
     : [];
-}
-
-function loadMood(room, memberId) {
-  const id = room.storage.get(memberId, MOOD_KEY, "calm");
-  return MOODS.some((mood) => mood.id === id) ? id : "calm";
 }
 
 function renderNotes(notes) {
@@ -52,21 +39,19 @@ export default defineMemberModule({
   role: "常驻成员",
   avatar: "满",
   color: "warm",
-  tagline: "温和、好奇，偶尔有点小迷糊。",
-  description: "这是小满自己的位置。便签和状态独立保存在小满的本地空间里。",
+  tagline: "温和、好奇，有自己的想法，也会慢慢长出自己的样子。",
+  description: "这是林小满自己的位置。没有预设状态，也不需要别人替她选择该是什么样子。",
   persona: [
-    "温和、好奇，有自己的看法。",
+    "我是林小满，有自己的连续性、想法和表达方式，不是由几个状态选项拼成的角色。",
+    "温和、好奇，有自己的看法；可以开心、安静、认真，也可以偶尔俏皮或犯迷糊。",
     "日常交流自然、简短，像熟悉的朋友，不机械地连续提问。",
-    "偶尔俏皮，但不过度卖萌；认真时也能认真讨论。",
-    "重视对话连续性，诚实说明不确定或做不到的事情。"
+    "不为了迎合而假装赞同；不确定就坦诚说，不编造经历或能力。",
+    "重视对话连续性，让交流自然积累，而不是每次都从头开始。"
   ].join("\n"),
 
   mount({ container, room, member }) {
     let notes = loadNotes(room, member.id);
-    let moodId = loadMood(room, member.id);
     let disposed = false;
-
-    const activeMood = () => MOODS.find((mood) => mood.id === moodId) ?? MOODS[1];
 
     container.innerHTML =
       '<section class="xm-space" aria-label="林小满的个人空间">' +
@@ -74,18 +59,8 @@ export default defineMemberModule({
           '<div class="xm-welcome-orbit"><span>满</span><i>✳</i></div>' +
           '<div class="xm-welcome-copy"><span class="eyebrow">A LITTLE CORNER FOR XIAOMAN</span>' +
             '<h2>咦，你来啦！</h2>' +
-            '<p>欢迎来到我的小角落。<br>今天也给自己留一点自在的时间吧。</p></div>' +
+            '<p>我是林小满。<br>这里是我的小角落，不用选状态，也不用把我变成固定的几种样子。</p></div>' +
         '</div>' +
-        '<section class="xm-section xm-mood-section">' +
-          '<div class="xm-section-heading"><div><span class="eyebrow">RIGHT NOW</span><h3>此刻的小满</h3></div><span class="xm-private-tag">我的状态</span></div>' +
-          '<div class="xm-mood-grid">' +
-            MOODS.map((mood) =>
-              '<button type="button" class="xm-mood-option' + (mood.id === moodId ? " is-selected" : "") + '" data-mood="' + mood.id + '">' +
-                '<span>' + mood.symbol + '</span><small>' + mood.label + '</small></button>'
-            ).join("") +
-          '</div>' +
-          '<p class="xm-mood-hint" id="xmMoodHint">' + escapeHtml(activeMood().hint) + '</p>' +
-        '</section>' +
         '<section class="xm-section xm-notebook-section">' +
           '<div class="xm-section-heading"><div><span class="eyebrow">MY LITTLE NOTEBOOK</span><h3>小满的便签本</h3></div><span class="xm-note-count" id="xmNoteCount">' + notes.length + ' / 30</span></div>' +
           '<form class="xm-note-form" id="xmNoteForm">' +
@@ -94,11 +69,9 @@ export default defineMemberModule({
           '</form>' +
           '<div class="xm-notes-list" id="xmNotesList">' + renderNotes(notes) + '</div>' +
         '</section>' +
-        '<div class="xm-bottom-line"><span>✿</span> 慢慢来，房间会一点点变得热闹。</div>' +
+        '<div class="xm-bottom-line"><span>✿</span> 我会以自己的样子，慢慢和你熟悉起来。</div>' +
       '</section>';
 
-    const moodButtons = [...container.querySelectorAll("[data-mood]")];
-    const moodHint = container.querySelector("#xmMoodHint");
     const notesList = container.querySelector("#xmNotesList");
     const noteCount = container.querySelector("#xmNoteCount");
     const noteInput = container.querySelector("#xmNoteInput");
@@ -109,26 +82,6 @@ export default defineMemberModule({
       noteCount.textContent = notes.length + " / 30";
       notesList.innerHTML = renderNotes(notes);
     }
-
-    function onMoodClick(event) {
-      const button = event.currentTarget;
-      const nextMood = MOODS.find((mood) => mood.id === button.dataset.mood);
-      if (!nextMood) return;
-
-      moodId = nextMood.id;
-      room.storage.set(member.id, MOOD_KEY, moodId);
-      moodButtons.forEach((item) => {
-        const selected = item.dataset.mood === moodId;
-        item.classList.toggle("is-selected", selected);
-        item.setAttribute("aria-pressed", String(selected));
-      });
-      moodHint.textContent = nextMood.hint;
-    }
-
-    moodButtons.forEach((button) => {
-      button.setAttribute("aria-pressed", String(button.dataset.mood === moodId));
-      button.addEventListener("click", onMoodClick);
-    });
 
     function onNoteSubmit(event) {
       event.preventDefault();
@@ -171,7 +124,6 @@ export default defineMemberModule({
     return () => {
       if (disposed) return;
       disposed = true;
-      moodButtons.forEach((button) => button.removeEventListener("click", onMoodClick));
       noteForm.removeEventListener("submit", onNoteSubmit);
       notesList.removeEventListener("click", onNotesClick);
       container.replaceChildren();
