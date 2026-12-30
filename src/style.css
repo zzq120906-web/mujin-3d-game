@@ -232,3 +232,45 @@ button:focus-visible, textarea:focus-visible { outline: 2px solid #8ebbad; outli
   .xm-welcome-orbit { width: 47px; height: 47px; border-radius: 15px; }
   .xm-mood-option { padding: 8px 6px; }
 }
+
+
+/* 林小满的本地聊天空间 */
+.xm-chat-section { margin-top: 19px; }
+.xm-chat-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.xm-chat-heading h3 { margin: 5px 0 0; color: #e3eae3; font-size: 12px; font-weight: 500; }
+.xm-local-mark { display: flex; align-items: center; gap: 6px; color: #9bc2a9; font-size: 8px; }
+.xm-local-mark i { width: 5px; height: 5px; border-radius: 50%; background: #8eb49a; box-shadow: 0 0 8px #8eb49a66; }
+.xm-model-status { min-height: 28px; padding: 8px 9px; border: 1px solid #d2ad7628; border-radius: 7px; background: #c5a8790c; color: #c9b998; font-size: 8px; line-height: 1.65; overflow-wrap: anywhere; }
+.xm-progress-track { height: 3px; overflow: hidden; margin-top: 7px; border-radius: 3px; background: #ffffff12; }
+.xm-progress-track[hidden] { display: none; }
+.xm-progress-track > span { display: block; width: 0; height: 100%; border-radius: inherit; background: #c5a879; transition: width .2s ease; }
+.xm-model-caption { margin: 6px 1px 9px; color: #718176; font-size: 7px; line-height: 1.6; }
+.xm-chat-history { height: 310px; min-height: 220px; overflow-y: auto; padding: 10px 8px; border: 1px solid #dce9df16; border-radius: 9px; background: #0e1813; scrollbar-width: thin; scrollbar-color: #34493d transparent; }
+.xm-chat-empty { height: 100%; min-height: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #819186; text-align: center; }
+.xm-chat-empty > span { margin-bottom: 8px; color: #d1ae7c; font-size: 20px; }
+.xm-chat-empty p { margin: 0; font-size: 9px; line-height: 1.9; }
+.xm-chat-message { max-width: 94%; margin-bottom: 12px; }
+.xm-chat-message.is-user { margin-left: auto; }
+.xm-chat-message-meta { display: flex; align-items: baseline; gap: 7px; margin: 0 3px 5px; }
+.xm-chat-message-meta strong { color: #cbd8cf; font-size: 8px; font-weight: 600; }
+.xm-chat-message-meta time { color: #68796f; font-size: 7px; }
+.xm-chat-message.is-user .xm-chat-message-meta { justify-content: flex-end; }
+.xm-chat-bubble { padding: 8px 10px; border: 1px solid #dce9df17; border-radius: 3px 9px 9px 9px; background: #192721; color: #dce6de; font-size: 9px; line-height: 1.8; overflow-wrap: anywhere; }
+.xm-chat-message.is-user .xm-chat-bubble { border-color: #c5a87944; border-radius: 9px 3px 9px 9px; background: #c5a87913; }
+.xm-chat-form { margin-top: 8px; padding: 8px 9px; border: 1px solid #dce9df18; border-radius: 9px; background: #111c17; }
+.xm-chat-form textarea { display: block; width: 100%; min-height: 48px; resize: vertical; padding: 2px 1px 7px; border: 0; outline: 0; background: transparent; color: #e3ebe4; font-size: 9px; line-height: 1.8; }
+.xm-chat-form textarea::placeholder { color: #697b70; }
+.xm-chat-form textarea:focus-visible { outline: 0; }
+.xm-chat-form textarea:disabled { opacity: .55; }
+.xm-chat-form-foot { display: flex; align-items: center; justify-content: space-between; gap: 7px; padding-top: 7px; border-top: 1px solid #dce9df10; }
+.xm-chat-form-foot > span { color: #819084; font-size: 7px; }
+.xm-chat-form-foot button { padding: 6px 9px; border: 1px solid #c5a87955; border-radius: 6px; background: #c5a87919; color: #e5d2ad; font-size: 8px; cursor: pointer; }
+.xm-chat-form-foot button b { margin-left: 4px; font-size: 11px; font-weight: 400; }
+.xm-chat-form-foot button:disabled { opacity: .4; cursor: not-allowed; }
+.xm-notebook-details { margin-top: 17px; border-top: 1px solid #dce9df14; padding-top: 11px; }
+.xm-notebook-details > summary { color: #a5b3a8; font-size: 9px; cursor: pointer; }
+.xm-notebook-details[open] > summary { margin-bottom: 10px; }
+.xm-notebook-details .xm-section { margin-top: 0; }
+@media (max-width: 700px) {
+  .xm-chat-history { height: 360px; }
+}
