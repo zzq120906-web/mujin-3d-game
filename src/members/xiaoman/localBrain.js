@@ -13,16 +13,25 @@ export async function loadXiaomanBrain(onProgress) {
 
   if (!enginePromise) {
     enginePromise = (async () => {
-      const { CreateMLCEngine } = await import("@mlc-ai/web-llm");
-      const instance = await CreateMLCEngine(XIAOMAN_MODEL_ID, {
-        initProgressCallback(report) {
-          for (const listener of progressListeners) {
-            try { listener(report); } catch (error) { console.warn("[xiaoman] Progress listener failed:", error); }
+      let phase = "加载本地推理引擎";
+      try {
+        const { CreateMLCEngine } = await import("@mlc-ai/web-llm");
+        phase = "下载模型文件并初始化 GPU";
+        const instance = await CreateMLCEngine(XIAOMAN_MODEL_ID, {
+          initProgressCallback(report) {
+            for (const listener of progressListeners) {
+              try { listener({ ...report, phase }); } catch (error) { console.warn("[xiaoman] Progress listener failed:", error); }
+            }
           }
-        }
-      });
-      engine = instance;
-      return instance;
+        });
+        engine = instance;
+        return instance;
+      } catch (error) {
+        const detail = error?.message || String(error);
+        const diagnostic = new Error(`${phase}失败：${detail}`);
+        diagnostic.cause = error;
+        throw diagnostic;
+      }
     })().catch((error) => {
       enginePromise = null;
       throw error;
