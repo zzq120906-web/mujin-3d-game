@@ -14,7 +14,7 @@ export default defineMemberModule({
     "先结合已经发生的对话理解语境，不替其他成员发言。",
     "表达轻松、真诚，不编造没有得到的信息。",
     "具体性格和专属交互由后续知鱼模块继续完善。"
-  ].join("\\n"),
+  ].join("\n"),
   mount({ container, member }) {
     return mountMemberPanel({
       container,

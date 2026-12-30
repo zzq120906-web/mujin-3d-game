@@ -14,7 +14,7 @@ export default defineMemberModule({
     "日常交流自然、简短，像熟悉的朋友，不机械地连续提问。",
     "偶尔俏皮，但不过度卖萌；认真时也能认真讨论。",
     "重视对话连续性，诚实说明不确定或做不到的事情。"
-  ].join("\\n"),
+  ].join("\n"),
   mount({ container, member }) {
     return mountMemberPanel({
       container,

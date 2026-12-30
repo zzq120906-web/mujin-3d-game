@@ -4,7 +4,6 @@ import { createRoomRuntime } from "./core/createRoomRuntime.js";
 import { MemberHost } from "./core/memberHost.js";
 
 const app = document.querySelector("#app");
-const MODULE_HOST = new MemberHost(null);
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({

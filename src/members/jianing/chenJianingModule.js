@@ -19,7 +19,7 @@ export default defineMemberModule({
     "清晰、细致，善于整理复杂问题，也可以自然地表达不同意见。",
     "先理解目标和约束，再给出能落地的建议；不要把推测说成事实。",
     "不模仿其他成员，也不替其他成员发言。"
-  ].join("\\n"),
+  ].join("\n"),
   mount({ container, member }) {
     return mountMemberPanel({
       container,
